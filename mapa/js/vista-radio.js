@@ -87,6 +87,7 @@ function pintar() {
   if (!st.lista.length) { dial.innerHTML = `<p class="muted">${st.cargando ? 'Buscando emisoras…' : 'No pude traer las emisoras. Revisá tu conexión.'}</p>`; return; }
   dial.innerHTML = ordenDial().map(e => `<button type="button" class="vr-em${em && em.id === e.id ? ' on' : ''}${st.caidas.has(e.id) ? ' caida' : ''}" data-id="${esc(e.id)}">${logo(e, 'rlogo')}<b>${esc(e.nombre)}</b>${e.frec ? `<small>${esc(e.frec)}</small>` : ''}${st.favs.includes(e.id) ? '<i class="fav">★</i>' : ''}</button>`).join('');
   const act = dial.querySelector('.on'); if (act) act.scrollIntoView({inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
+  requestAnimationFrame(flechas);
 }
 
 /* ---------- Minimapa: sigue tu ubicación y gira según hacia dónde vas ---------- */
@@ -148,7 +149,47 @@ function cerrarVista(desdeAtras) {
   if (!desdeAtras && history.state && history.state.vista) { try { history.back(); } catch (e) {} }
 }
 
+/* ---------- Dial en la compu: flechas, arrastrar con el mouse y la ruedita ---------- */
+function flechas() {
+  const d = $('#vr-dial'), fin = d.scrollWidth - d.clientWidth - 2;
+  $('#vr-izq').hidden = d.scrollLeft <= 2;
+  $('#vr-der').hidden = d.scrollLeft >= fin;
+}
+function iniciarDial() {
+  const d = $('#vr-dial');
+  const mover = dir => d.scrollBy({left: dir * d.clientWidth * .8, behavior: reduce ? 'auto' : 'smooth'});
+  $('#vr-izq').onclick = () => mover(-1);
+  $('#vr-der').onclick = () => mover(1);
+  d.addEventListener('scroll', flechas, {passive: true});
+  addEventListener('resize', flechas);
+  // La ruedita del mouse mueve el dial de costado
+  d.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { d.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, {passive: false});
+  // Arrastrar manteniendo apretado el botón del mouse (en el celular ya se desliza con el dedo)
+  let x0 = 0, s0 = 0, apretado = false, arrastro = false;
+  d.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    apretado = true; arrastro = false; x0 = e.clientX; s0 = d.scrollLeft;
+  });
+  addEventListener('pointermove', e => {
+    if (!apretado) return;
+    const dx = e.clientX - x0;
+    if (!arrastro && Math.abs(dx) > 6) { arrastro = true; d.classList.add('arrastrando'); }
+    if (arrastro) { d.scrollLeft = s0 - dx; e.preventDefault(); }
+  });
+  addEventListener('pointerup', () => {
+    if (!apretado) return;
+    apretado = false; d.classList.remove('arrastrando');
+    if (arrastro) setTimeout(() => { arrastro = false; }, 0);
+  });
+  // Si se arrastró, el soltar no cuenta como toque en una emisora
+  d.addEventListener('click', e => { if (arrastro) { e.stopPropagation(); e.preventDefault(); } }, true);
+  d.addEventListener('dragstart', e => e.preventDefault());
+}
+
 export function iniciarVistaRadio() {
+  iniciarDial();
   $('#b-radio').onclick = () => abrirVista();
   $('#rb-open').onclick = () => abrirVista();
   $('#vr-mapa').onclick = () => cerrarVista();

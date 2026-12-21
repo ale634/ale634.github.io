@@ -217,3 +217,18 @@ body.vradio #vr-mm { display: block; position: fixed; z-index: 7; left: 16px; bo
 .tf-ley i { width: 22px; height: 6px; border-radius: 3px; box-shadow: 0 0 8px currentColor; }
 .demora { color: #ff9a6b; }
 .demora.ok { color: #6fe8b0; }
+
+/* ---------- Dial de emisoras en la compu: flechas y arrastre ---------- */
+.vr-dialw { position: relative; }
+.vr-dial.arrastrando { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.vr-dial.arrastrando .vr-em { pointer-events: none; }
+.vr-flecha { display: none; position: absolute; z-index: 2; top: 50%; margin-top: -2px; transform: translateY(-50%); width: 48px; height: 48px; border-radius: 50%; place-items: center; background: var(--panel-solido); border: 1px solid var(--linea); color: #fff; box-shadow: 0 6px 20px rgba(0, 0, 0, .55); }
+.vr-flecha svg { width: 24px; height: 24px; }
+#vr-izq { left: -6px; }
+#vr-der { right: -6px; }
+@media (hover: hover) and (pointer: fine) {
+  .vr-flecha { display: grid; }
+  .vr-flecha[hidden] { display: none; }
+  .vr-dial { cursor: grab; }
+  .vr-flecha:hover { background: var(--degrade); color: var(--tinta); border-color: transparent; }
+}

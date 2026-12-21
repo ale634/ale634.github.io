@@ -57,7 +57,11 @@
     <button type="button" id="vr-pp" class="rbtn pri" aria-label="Escuchar"></button>
     <button type="button" id="vr-sig" class="rbtn" aria-label="Emisora siguiente"></button>
   </div>
-  <div id="vr-dial" class="vr-dial" role="list" aria-label="Emisoras"></div>
+  <div class="vr-dialw">
+    <button type="button" id="vr-izq" class="vr-flecha" aria-label="Ver emisoras anteriores"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div id="vr-dial" class="vr-dial" role="list" aria-label="Emisoras"></div>
+    <button type="button" id="vr-der" class="vr-flecha" aria-label="Ver más emisoras"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
   <div class="vr-info"><b id="vr-zona"></b><span id="vr-vel"></span><small>© OpenStreetMap · OpenFreeMap</small></div>
 </section>
 <button type="button" id="vr-mm" aria-label="Volver al mapa"><span id="vr-n">N</span><i class="yo"></i></button>
