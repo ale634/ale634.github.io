@@ -72,7 +72,9 @@ El mapa guarda en el navegador de cada celular los lugares guardados, la categor
 
 ## Nombre de la canción (Cloudflare)
 
-Chrome no deja leer desde una página el título que viaja dentro de la transmisión de una radio. Por eso hay un intermediario chico en `cloudflare/radio-info.js`, publicado como Cloudflare Worker (plan gratis). Para publicarlo: Cloudflare → Workers & Pages → Create → Hello World → Deploy → Edit code → pegar el archivo → Deploy. Su dirección (`https://….workers.dev`) se pega en la lista de emisoras → "Nombre de la canción", o en `config.js` → `radio.queSuena.intermediario`. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
+Chrome no deja leer desde una página el título que viaja dentro de la transmisión de una radio. Por eso hay un intermediario chico en `cloudflare/radio-info.js`, publicado como Cloudflare Worker (plan gratis). Para publicarlo: Cloudflare → Workers & Pages → Create → Hello World → Deploy → Edit code → pegar el archivo → Deploy. Su dirección (`https://….workers.dev`) se pega en la lista de emisoras → "Nombre de la canción", o en `config.js` → `intermediario` para todos los dispositivos.
+
+El mismo intermediario guarda la clave de TomTom como secreto (Worker → Settings → Variables and Secrets → Secret `TOMTOM_KEY`). Así el tráfico anda en todos los dispositivos sin pegar la clave, y la clave nunca queda en este repositorio. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
 
 ## Importante
 

@@ -7,9 +7,17 @@
    Uso:  https://TU-WORKER.workers.dev/?url=DIRECCION_DE_LA_RADIO
    Responde: {"titulo": "Artista - Canción", "nombre": "...", "genero": "..."}
 
+   También guarda la clave de TomTom para el tráfico, así no hay que
+   pegarla en cada celular:
+     GET  /tomtom/estado          → {"tomtom": true|false}
+     GET  /tomtom/flujo/Z/X/Y     → mosaico de tráfico en vivo
+     POST /tomtom/ruta            → ruta con tráfico (mismo cuerpo que TomTom)
+
    Cómo publicarlo: Cloudflare → Workers & Pages → Create →
    Start with Hello World → Deploy → Edit code → pegá este archivo
-   entero → Deploy. No necesita claves ni configuración.
+   entero → Deploy.
+   Clave de TomTom (opcional): en el Worker → Settings → Variables and
+   Secrets → Add → tipo Secret, nombre TOMTOM_KEY, valor: tu clave → Deploy.
    ========================================================= */
 
 // Páginas que pueden usar este intermediario (así nadie más lo aprovecha)
@@ -22,11 +30,15 @@ export default {
     const origen = req.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': PERMITIDOS.includes(origen) ? origen : PERMITIDOS[0],
-      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Attributes',
       'Vary': 'Origin'
     };
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
     if (origen && !PERMITIDOS.includes(origen)) return json({ error: 'origen no permitido' }, 403, cors);
+
+    const ruta = new URL(req.url).pathname;
+    if (ruta.startsWith('/tomtom/')) return tomtom(req, env, ctx, ruta, cors);
 
     const url = new URL(req.url).searchParams.get('url') || '';
     if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 500) return json({ error: 'falta ?url= válida' }, 400, cors);
@@ -100,4 +112,41 @@ async function leerIcecast(url) {
   if (!Array.isArray(fuentes)) fuentes = [fuentes];
   const f = fuentes.find(s => s.listenurl && new URL(s.listenurl).pathname === u.pathname) || (fuentes.length === 1 ? fuentes[0] : null);
   return f && (f.title || f.yp_currently_playing) ? String(f.title || f.yp_currently_playing).trim() : null;
+}
+
+/* ---------- TomTom: usa la clave guardada como secreto TOMTOM_KEY ---------- */
+const TT = 'https://api.tomtom.com';
+async function tomtom(req, env, ctx, ruta, cors) {
+  const key = env.TOMTOM_KEY;
+  if (ruta === '/tomtom/estado') return json({ tomtom: !!key }, 200, cors);
+  if (!key) return json({ error: 'falta el secreto TOMTOM_KEY' }, 503, cors);
+
+  // Mosaico de tráfico: /tomtom/flujo/Z/X/Y
+  const m = ruta.match(/^\/tomtom\/flujo\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})$/);
+  if (m && req.method === 'GET') {
+    const clave = new Request('https://cache.local/flujo/' + m[1] + '/' + m[2] + '/' + m[3]);
+    const guardado = await caches.default.match(clave);
+    if (guardado) return conCors(guardado, cors);
+    const r = await fetch(`${TT}/maps/orbis/traffic/flow/vector/tile/${m[1]}/${m[2]}/${m[3]}?apiVersion=2&key=${encodeURIComponent(key)}`);
+    const res = new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/vnd.mapbox-vector-tile', 'Cache-Control': 'public, max-age=60' } });
+    if (r.ok) ctx.waitUntil(caches.default.put(clave, res.clone()));
+    return conCors(res, cors);
+  }
+
+  // Ruta con tráfico
+  if (ruta === '/tomtom/ruta' && req.method === 'POST') {
+    const cuerpo = await req.text();
+    if (cuerpo.length > 20000) return json({ error: 'pedido muy grande' }, 413, cors);
+    const r = await fetch(`${TT}/maps/orbis/routing/routes/calculate?apiVersion=3&key=${encodeURIComponent(key)}`, {
+      method: 'POST', body: cuerpo,
+      headers: { 'Content-Type': 'application/json', 'Attributes': 'routes(summary, legs)', 'Accept-Language': 'es-ES' }
+    });
+    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+  }
+  return json({ error: 'no existe' }, 404, cors);
+}
+function conCors(res, cors) {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(cors)) h.set(k, v);
+  return new Response(res.body, { status: res.status, headers: h });
 }

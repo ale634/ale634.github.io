@@ -2,7 +2,7 @@
    (directorio abierto y gratuito), favoritas, estática al cambiar de emisora,
    barra mínima con controles y controles en la pantalla de bloqueo del celular. */
 import { CONFIG } from './config.js';
-import { $, esc, norm, store, toast } from './util.js';
+import { $, esc, norm, store, toast, intermediario } from './util.js';
 import { openSheet, sheetOpen, sheetKind } from './hoja.js';
 
 const R = CONFIG.radio;
@@ -124,7 +124,6 @@ function sonar() {
   metadatos();
 }
 /* ---------- Qué está sonando (por el intermediario de Cloudflare) ---------- */
-export const intermediario = () => store.get(CLAVE_INFO, '') || R.queSuena.intermediario;
 let tInfo = 0;
 async function consultarCancion() {
   clearTimeout(tInfo);
@@ -253,6 +252,7 @@ export async function abrirRadio() {
     store.set(CLAVE_INFO, v);
     toast(v ? 'Listo. Ahora vas a ver qué canción suena, si la radio lo informa.' : 'Listo, sin nombre de canción.', 3200);
     consultarCancion();
+    document.dispatchEvent(new CustomEvent('intermediario:cambio'));
   };
   try { await cargarLista(); } catch (e) { toast('No pude traer las emisoras. Revisá tu conexión.', 3800); }
   if (sheetKind() === 'radio') pintarHoja();

@@ -36,6 +36,10 @@ export const CONFIG = {
     }
   },
 
+  // Tu intermediario de Cloudflare (cloudflare/radio-info.js): nombre de la canción y clave de TomTom.
+  // Vacío = cada celular lo pega en la radio → Todas → Nombre de la canción.
+  intermediario: '',
+
   // Tráfico en vivo con TomTom (la clave la pega cada uno en el mapa y queda solo en su celular)
   trafico: {
     tiles: 'https://api.tomtom.com/maps/orbis/traffic/flow/vector/tile/{z}/{x}/{y}?apiVersion=2&key=',
@@ -58,9 +62,8 @@ export const CONFIG = {
     ],
     estaticaMs: 650,           // duración del ruido de estática al cambiar de emisora (0 = sin estática)
     volumen: 0.9,
-    // Nombre de la canción: dirección del intermediario de Cloudflare (cloudflare/radio-info.js).
-    // Si queda vacío, se puede pegar desde la lista de emisoras y queda guardado en el celular.
-    queSuena: { intermediario: '', cadaSeg: 20 },
+    // Cada cuántos segundos se pregunta qué canción suena (usa CONFIG.intermediario)
+    queSuena: { cadaSeg: 20 },
     // Frecuencias que no se pueden adivinar por el nombre de la emisora: 'Nombre exacto': '99.1 FM'
     frecuencias: {},
     // Vista de radio: acercamiento e inclinación del minimapa, y si gira según hacia dónde vas

@@ -16,6 +16,9 @@ export const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 };
 
+// Dirección del intermediario de Cloudflare: la pegada en este celular o la de config.js
+export const intermediario = () => (store.get('cpy.radio.info', '') || CONFIG.intermediario || '').replace(/\/+$/, '');
+
 // Geometrías
 export const EMPTY = {type:'FeatureCollection', features:[]};
 export const PT = c => ({type:'Feature', properties:{}, geometry:{type:'Point', coordinates:c}});
