@@ -9,7 +9,7 @@ const R = CONFIG.radio;
 const CLAVE_FAVS = 'cpy.radio.favs', CLAVE_ULTIMA = 'cpy.radio.last', CLAVE_CACHE = 'cpy.radio.cache';
 const CACHE_HORAS = 12;
 
-const st = {
+export const st = {
   lista: [],                          // emisoras que se pueden escuchar
   cargando: null,                     // pedido en curso
   favs: store.get(CLAVE_FAVS, []),    // ids de las favoritas, en orden
@@ -43,7 +43,7 @@ async function pedir(ruta) {
   }
   throw ultimoError;
 }
-async function cargarLista() {
+export async function cargarLista() {
   const c = store.get(CLAVE_CACHE, null);
   if (c && c.pais === R.pais && Date.now() - c.t < CACHE_HORAS * 3600e3 && c.lista.length) { st.lista = c.lista; return; }
   if (st.cargando) return st.cargando;
@@ -88,7 +88,7 @@ function estaticaOff() {
 }
 
 /* ---------- Reproducir ---------- */
-function elegir(em) {
+export function elegir(em) {
   st.actual = {id: em.id, nombre: em.nombre, url: em.url, logo: em.logo, info: em.info};
   store.set(CLAVE_ULTIMA, st.actual);
   sonar();
@@ -107,9 +107,9 @@ function parar() {
   estaticaOff();
   st.estado = 'stop'; pintar();
 }
-function alternar() { st.estado === 'stop' ? sonar() : parar(); }
+export function alternar() { st.estado === 'stop' ? sonar() : parar(); }
 // Siguiente o anterior: recorre las favoritas, o toda la lista si no hay favoritas
-function saltar(paso) {
+export function saltar(paso) {
   const fav = st.lista.filter(e => st.favs.includes(e.id));
   const ronda = (fav.length > 1 ? fav : st.lista).filter(e => !st.caidas.has(e.id));
   if (!ronda.length) return;
@@ -148,8 +148,8 @@ const PLAY = '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="curre
 const STOP = '<svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg>';
 const SIG = '<svg viewBox="0 0 24 24"><path d="M6 5.5v13l8.5-6.5zM16.5 5.5h2.5v13h-2.5z" fill="currentColor"/></svg>';
 const ANT = '<svg viewBox="0 0 24 24"><path d="M18 5.5v13l-8.5-6.5zM5 5.5h2.5v13H5z" fill="currentColor"/></svg>';
-const logo = (em, cls) => `<span class="${cls}">${em.logo ? `<img src="${esc(em.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${esc((em.nombre || '?').trim().charAt(0).toUpperCase())}</i></span>`;
-const textoEstado = () => ({cargando: 'Sintonizando…', sonando: 'En vivo', stop: 'En pausa'})[st.estado];
+export const logo = (em, cls) => `<span class="${cls}">${em.logo ? `<img src="${esc(em.logo)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}<i>${esc((em.nombre || '?').trim().charAt(0).toUpperCase())}</i></span>`;
+export const textoEstado = () => ({cargando: 'Sintonizando…', sonando: 'En vivo', stop: 'En pausa'})[st.estado];
 
 function pintar() {
   const b = document.body, on = st.estado !== 'stop';
@@ -163,6 +163,7 @@ function pintar() {
   } else bar.hidden = true;
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
   if (sheetOpen() && sheetKind() === 'radio') pintarHoja();
+  document.dispatchEvent(new CustomEvent('radio:cambio'));   // avisa a la vista de radio
 }
 
 function filaEmisora(em) {
@@ -193,7 +194,7 @@ function pintarHoja() {
     : `<p class="muted">${st.pestana === 'favs' && !st.filtro ? 'Todavía no tenés favoritas. Tocá la estrella de una emisora para sumarla acá.' : st.lista.length ? 'No encontré emisoras con ese nombre.' : 'No pude traer las emisoras. Revisá tu conexión y volvé a abrir la radio.'}</p>`;
 }
 
-async function abrirRadio() {
+export async function abrirRadio() {
   if (!st.favs.length && st.pestana === 'favs') st.pestana = 'todas';
   openSheet(`<h2>Radio</h2>
     <div id="rnow" class="rnow"></div>
@@ -205,11 +206,10 @@ async function abrirRadio() {
   $('#rq').oninput = e => { st.filtro = e.target.value; pintarHoja(); };
   try { await cargarLista(); } catch (e) { toast('No pude traer las emisoras. Revisá tu conexión.', 3800); }
   if (sheetKind() === 'radio') pintarHoja();
+  document.dispatchEvent(new CustomEvent('radio:cambio'));
 }
 
 export function iniciarRadio() {
-  $('#b-radio').onclick = abrirRadio;
-  $('#rb-open').onclick = abrirRadio;
   $('#radiobar .rb-pp').onclick = alternar;
   $('#radiobar .rb-sig').onclick = () => saltar(1);
   $('#sc').addEventListener('click', e => {
@@ -222,7 +222,7 @@ export function iniciarRadio() {
     } else if (t.dataset.fav) {
       const id = t.dataset.fav, i = st.favs.indexOf(id);
       i >= 0 ? st.favs.splice(i, 1) : st.favs.push(id);
-      store.set(CLAVE_FAVS, st.favs); pintarHoja();
+      store.set(CLAVE_FAVS, st.favs); pintarHoja(); document.dispatchEvent(new CustomEvent('radio:cambio'));
     } else if (t.dataset.tab) { st.pestana = t.dataset.tab; pintarHoja(); }
     else if (t.dataset.act === 'pp') alternar();
     else if (t.dataset.act === 'sig') saltar(1);

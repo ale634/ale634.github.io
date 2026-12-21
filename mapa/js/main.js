@@ -17,6 +17,7 @@ import { iniciarBusqueda } from './busqueda.js';
 import { iniciarRutas } from './rutas.js';
 import { iniciarControles, updateZone } from './controles.js';
 import { iniciarRadio } from './radio.js';
+import { iniciarVistaRadio } from './vista-radio.js';
 
 function arrancar() {
   if (!window.maplibregl) {
@@ -52,6 +53,7 @@ function arrancar() {
   iniciarRutas();
   iniciarControles();
   iniciarRadio();
+  iniciarVistaRadio();
 
   map.on('load', () => {
     app.ready = true;

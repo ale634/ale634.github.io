@@ -47,7 +47,9 @@ export const CONFIG = {
       'https://all.api.radio-browser.info'
     ],
     estaticaMs: 650,           // duración del ruido de estática al cambiar de emisora (0 = sin estática)
-    volumen: 0.9
+    volumen: 0.9,
+    // Vista de radio: acercamiento e inclinación del minimapa, y si gira según hacia dónde vas
+    minimapa: { zoom: 16.3, inclinacion: 30, girarConRumbo: true }
   },
 
   // Segundos de espera antes de mostrar el diagnóstico si el mapa no carga

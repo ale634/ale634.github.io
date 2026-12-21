@@ -34,6 +34,7 @@ mapa/                 Mapa Central (estilo GTA)
 | `busqueda.js` | Buscador |
 | `rutas.js` | Ruta GPS, indicaciones, navegación y "mantener apretado para marcar un punto" |
 | `radio.js` | Radio por internet: emisoras de Radio Browser, favoritas, estática al cambiar, barra mínima y controles en la pantalla de bloqueo |
+| `vista-radio.js` | Vista de radio a pantalla completa: emisora actual, ondas animadas, dial de emisoras y minimapa (el mismo mapa achicado abajo a la izquierda). Se abre con el botón de radio o con `mapa/?vista=radio` |
 | `controles.js` | Botones laterales (ubicación, 3D, brújula) y nombre de la zona |
 | `carga.js` | Pantalla de carga, progreso y diagnóstico si el mapa no carga |
 | `hoja.js` | Panel que sube desde abajo |
@@ -52,6 +53,7 @@ mapa/                 Mapa Central (estilo GTA)
 | Cambiar cuánto oscurece la lluvia o la tormenta | `mapa/js/paletas.js` → `CLIMAS` |
 | Cambiar los colores de botones y paneles de todo el sitio | `compartido/tema.css` → `:root` |
 | Cambiar el país de las emisoras, la estática o el volumen de la radio | `mapa/js/config.js` → `radio` |
+| Cambiar el acercamiento, la inclinación o el giro del minimapa | `mapa/js/config.js` → `radio.minimapa` |
 | Cambiar un servicio (clima, rutas, buscador) | `mapa/js/config.js` → `servicios` |
 | Agregar una función nueva al mapa | Un archivo nuevo en `mapa/js/` con una función `iniciarAlgo()` que se llama desde `main.js` |
 
