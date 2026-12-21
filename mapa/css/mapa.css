@@ -210,10 +210,6 @@ body.vradio #vr-mm { display: block; position: fixed; z-index: 7; left: 16px; bo
 .vr-cancion b { display: block; font: 600 19px/1.25 var(--f-texto); overflow-wrap: anywhere; }
 @keyframes vr-entra { from { opacity: 0; transform: translateY(6px); } }
 .vr-em small { font: 600 12px/1 var(--f-ui); color: var(--cian); }
-.rinfo { margin-top: 16px; border-top: 1px solid var(--linea); padding-top: 10px; }
-.rinfo summary { min-height: 44px; display: flex; align-items: center; font: 600 16px var(--f-ui); color: var(--claro); cursor: pointer; }
-.rinfo-f { display: flex; gap: 8px; }
-.rinfo-f input { flex: 1; height: 46px; padding: 0 14px; border-radius: 23px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .06); outline: none; font-size: 15px; }
 
 /* ---------- Tráfico ---------- */
 .tf-ley { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 4px; font: 600 15px var(--f-ui); color: var(--claro); }

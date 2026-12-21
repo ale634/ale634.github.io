@@ -102,7 +102,7 @@ function abrirPanel() {
     <div class="tf-ley"><span><i style="background:${C.libre}"></i>Libre</span><span><i style="background:${C.normal}"></i>Más lento</span><span><i style="background:${C.lento}"></i>Lento</span><span><i style="background:${C.parado}"></i>Parado o cerrado</span></div>
     ${prov === 'tomtom' ? '<p class="muted">TomTom todavía no tiene datos de tráfico en vivo de Paraguay. Si los suma, aparecen acá solos.</p>' : ''}`
     : intermediario() ? '<p class="lead">El tráfico en vivo no está disponible ahora: no pude conectar con tu intermediario de Cloudflare. Probá de nuevo en un rato.</p>'
-      : '<p class="lead">Para ver el tráfico, pegá la dirección de tu intermediario de Cloudflare en Radio → Todas → Nombre de la canción.</p>'}`, 'traffic');
+      : '<p class="lead">Falta la dirección del intermediario de Cloudflare en config.js.</p>'}`, 'traffic');
   const seg = $('#tf-on'); if (seg) seg.onclick = e => {
     const b = e.target.closest('button'); if (!b) return;
     store.set(CLAVE_ON, b.dataset.v === '1'); aplicar(); if (sheetKind() === 'traffic') abrirPanel();
@@ -110,7 +110,7 @@ function abrirPanel() {
 }
 
 export function iniciarTrafico() {
-  try { localStorage.removeItem('cpy.tomtom'); } catch (e) {}   // clave vieja pegada en el celular: ya no se usa
+  try { localStorage.removeItem('cpy.tomtom'); localStorage.removeItem('cpy.radio.info'); } catch (e) {}   // datos viejos pegados en el celular: ya no se usan
   // Si al abrir el panel todavía no hay servicio, probar de nuevo (por ejemplo, si el intermediario recién se publicó)
   $('#b-traf').onclick = async () => {
     if (!prov && intermediario()) { await revisarIntermediario(); aplicar(); }
@@ -119,7 +119,6 @@ export function iniciarTrafico() {
   // Primero ver si el intermediario tiene la clave; después poner la capa
   const listo = revisarIntermediario();
   app.map.on('load', async () => { await listo; aplicar(true); });
-  document.addEventListener('intermediario:cambio', async () => { await revisarIntermediario(); aplicar(); });
   // Si TomTom rechaza la clave en los mosaicos, avisar una vez
   let avisado = false;
   app.map.on('error', e => {

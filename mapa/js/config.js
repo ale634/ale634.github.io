@@ -36,9 +36,9 @@ export const CONFIG = {
     }
   },
 
-  // Tu intermediario de Cloudflare (cloudflare/radio-info.js): nombre de la canción y clave de TomTom.
-  // Vacío = cada celular lo pega en la radio → Todas → Nombre de la canción.
-  intermediario: '',
+  // Tu intermediario de Cloudflare (cloudflare/radio-info.js): nombre de la canción y tráfico.
+  // Solo responde a este sitio (lista PERMITIDOS del intermediario).
+  intermediario: 'https://radio-info.alej-armin.workers.dev',
 
   // Tráfico en vivo con TomTom (la clave está guardada en el intermediario de Cloudflare)
   trafico: {

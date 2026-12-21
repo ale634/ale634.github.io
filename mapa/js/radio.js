@@ -7,7 +7,7 @@ import { openSheet, sheetOpen, sheetKind } from './hoja.js';
 
 const R = CONFIG.radio;
 const CLAVE_FAVS = 'cpy.radio.favs', CLAVE_ULTIMA = 'cpy.radio.last', CLAVE_CACHE = 'cpy.radio.cache';
-const CACHE_HORAS = 12, CLAVE_INFO = 'cpy.radio.info';
+const CACHE_HORAS = 12;
 
 /* ---------- Frecuencia (AM/FM): se adivina por el nombre o se toma de config.js ---------- */
 export function frecuencia(nombre, extra) {
@@ -239,21 +239,9 @@ export async function abrirRadio() {
     <div class="seg" id="rtabs"><button type="button" data-tab="favs">Favoritas</button><button type="button" data-tab="todas">Todas</button></div>
     <input id="rq" class="rq" type="search" placeholder="Buscar emisora o ciudad" autocomplete="off" enterkeyhint="search" aria-label="Buscar emisora" value="${esc(st.filtro)}">
     <div id="rlist"></div>
-    <details class="rinfo"><summary>Nombre de la canción</summary>
-      <p class="muted">Pegá la dirección de tu intermediario de Cloudflare (termina en <b>.workers.dev</b>). Queda guardada solo en este celular.</p>
-      <div class="rinfo-f"><input id="rinfo" type="url" placeholder="https://….workers.dev" value="${esc(intermediario())}" autocomplete="off"><button type="button" class="btn pri" id="rinfo-ok">Guardar</button></div>
-    </details>
     <p class="muted rpie">Emisoras de <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. Solo aparecen las que se pueden escuchar desde una página segura.</p>`, 'radio');
   pintarHoja();
   $('#rq').oninput = e => { st.filtro = e.target.value; pintarHoja(); };
-  $('#rinfo-ok').onclick = () => {
-    const v = $('#rinfo').value.trim().replace(/\/+$/, '');
-    if (v && !/^https:\/\/[^\s]+$/.test(v)) { toast('La dirección tiene que empezar con https://'); return; }
-    store.set(CLAVE_INFO, v);
-    toast(v ? 'Listo. Ahora vas a ver qué canción suena, si la radio lo informa.' : 'Listo, sin nombre de canción.', 3200);
-    consultarCancion();
-    document.dispatchEvent(new CustomEvent('intermediario:cambio'));
-  };
   try { await cargarLista(); } catch (e) { toast('No pude traer las emisoras. Revisá tu conexión.', 3800); }
   if (sheetKind() === 'radio') pintarHoja();
   document.dispatchEvent(new CustomEvent('radio:cambio'));
