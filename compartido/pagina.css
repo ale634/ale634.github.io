@@ -1,0 +1,17 @@
+/* =========================================================
+   Diseño base para páginas simples (inicio, plantilla y páginas nuevas).
+   Se usa junto con tema.css.
+   ========================================================= */
+body { min-height: 100dvh; background: var(--atardecer); background-attachment: fixed; padding: max(28px, var(--safe-t)) 18px calc(40px + var(--safe-b)); }
+main { max-width: 560px; margin: 0 auto; }
+h1 { font: clamp(48px, 15vw, 84px)/.95 var(--f-titulo); margin: 24px 0 8px; text-shadow: 0 5px 0 rgba(42, 11, 74, .45); }
+h2 { font: 28px/1.1 var(--f-titulo); margin: 28px 0 10px; }
+main > p { margin: 0 0 24px; color: #ffe9f4; }
+.volver { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: #fff; text-decoration: none; font: 600 17px var(--f-ui); }
+
+/* Tarjetas (como las del inicio) */
+.card { display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 20px; background: rgba(20, 8, 40, .55); color: #fff; text-decoration: none; border: 1px solid rgba(255, 255, 255, .18); margin-bottom: 12px; }
+.card .ic { flex: none; width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, var(--rosa), var(--ambar)); display: grid; place-items: center; font: 26px var(--f-titulo); color: #2a0b4a; }
+.card b { display: block; font-size: 20px; }
+.card small { display: block; color: #f3d9ea; }
+.panel { padding: 18px; border-radius: 20px; background: rgba(20, 8, 40, .55); border: 1px solid rgba(255, 255, 255, .18); }

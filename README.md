@@ -1,5 +1,77 @@
 # Mis páginas
 
-Proyectos personales publicados en https://ale634.github.io
+Sitio personal publicado en **https://ale634.github.io**. Lo publica GitHub Pages: cada cambio que se sube a la rama `main` aparece en el sitio en uno o dos minutos. Como el navegador guarda copia de los archivos, a veces hay que recargar o esperar hasta 10 minutos para ver el cambio.
 
-- [Mapa Central](https://ale634.github.io/mapa/): Asunción y Departamento Central en vivo, con hora y clima.
+No hay que compilar ni instalar nada. Son archivos HTML, CSS y JavaScript comunes.
+
+## Cómo está organizado
+
+```
+index.html            Inicio: muestra una tarjeta por cada página de paginas.js
+paginas.js            Lista de páginas del sitio (título, descripción, carpeta, ícono)
+compartido/
+  tema.css            Colores, letras, botones y filas que usan todas las páginas
+  pagina.css          Diseño base para páginas simples (inicio, plantilla)
+plantilla/            Página en blanco lista para copiar
+mapa/                 Mapa Central (estilo GTA)
+  index.html          Solo la estructura de la pantalla
+  css/mapa.css        Estilos propios del mapa
+  js/                 El código, separado por tarea (ver abajo)
+```
+
+### Las partes del mapa (`mapa/js/`)
+
+| Archivo | Qué hace |
+|---|---|
+| `config.js` | **Ajustes**: vista inicial, área, zona horaria, clima, buscador, rutas y servicios usados |
+| `categorias.js` | **Categorías** de lugares (nombre, color, ícono) y nombres en español de cada tipo de lugar |
+| `paletas.js` | **Colores del mapa** para amanecer, día, atardecer y noche, y cómo los cambia el clima |
+| `estilo.js` | Capas del mapa: qué se dibuja (calles, agua, edificios, nombres) y en qué orden |
+| `iconos.js` | Dibujo de los íconos redondos estilo juego |
+| `ambiente.js` | Hora y clima: reloj de arriba, clima real, lluvia, relámpagos y panel "Ambiente" |
+| `lugares.js` | Ficha de cada lugar, horarios y contacto, "Mis lugares" y lista de lugares en pantalla |
+| `filtros.js` | Barra de categorías de abajo |
+| `busqueda.js` | Buscador |
+| `rutas.js` | Ruta GPS, indicaciones, navegación y "mantener apretado para marcar un punto" |
+| `controles.js` | Botones laterales (ubicación, 3D, brújula) y nombre de la zona |
+| `carga.js` | Pantalla de carga, progreso y diagnóstico si el mapa no carga |
+| `hoja.js` | Panel que sube desde abajo |
+| `util.js` | Herramientas chicas que usan todos (formatos, avisos, guardado) |
+| `estado.js` | Datos compartidos (el mapa y si ya cargó) |
+| `main.js` | Arranque: crea el mapa y prende cada parte |
+
+## Cambios comunes
+
+| Quiero… | Dónde |
+|---|---|
+| Cambiar dónde arranca el mapa o el área que cubre | `mapa/js/config.js` → `vista` y `limites` |
+| Agregar o quitar una categoría, o cambiar su color | `mapa/js/categorias.js` → `CATEGORIAS` |
+| Traducir un tipo de lugar que sale en inglés | `mapa/js/categorias.js` → `TIPOS` |
+| Cambiar los colores del mapa de noche, de día… | `mapa/js/paletas.js` → `PALETAS` |
+| Cambiar cuánto oscurece la lluvia o la tormenta | `mapa/js/paletas.js` → `CLIMAS` |
+| Cambiar los colores de botones y paneles de todo el sitio | `compartido/tema.css` → `:root` |
+| Cambiar un servicio (clima, rutas, buscador) | `mapa/js/config.js` → `servicios` |
+| Agregar una función nueva al mapa | Un archivo nuevo en `mapa/js/` con una función `iniciarAlgo()` que se llama desde `main.js` |
+
+## Agregar una página nueva
+
+1. Copiá la carpeta `plantilla/` con el nombre nuevo (por ejemplo `calculadora/`).
+2. Cambiá el título y el contenido de su `index.html`.
+3. Agregá una línea en `paginas.js` para que aparezca en el inicio.
+
+## Lo que guarda cada celular
+
+El mapa guarda en el navegador de cada celular los lugares guardados, la categoría elegida, el modo de ambiente y el modo de ruta. Usa las claves `cpy.favs`, `cpy.cat`, `cpy.mode` y `cpy.rmode`. Si se les cambia el nombre, se pierde lo guardado.
+
+## Importante
+
+Este repositorio es público: no subas contraseñas, claves de servicios ni datos personales o del trabajo.
+
+## Servicios que usa el mapa (gratuitos)
+
+- Mapa: [OpenFreeMap](https://openfreemap.org) con datos de [OpenStreetMap](https://www.openstreetmap.org)
+- Clima: [Open-Meteo](https://open-meteo.com)
+- Horarios y contacto: Overpass API (OpenStreetMap)
+- Buscador: Nominatim (OpenStreetMap)
+- Rutas: OSRM de FOSSGIS (routing.openstreetmap.de)
+- Motor del mapa: [MapLibre GL JS](https://maplibre.org) 4.7.1

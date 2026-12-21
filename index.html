@@ -2,30 +2,28 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#2a0b4a">
 <title>Mis páginas</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
-<style>
-*{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{min-height:100dvh;background:linear-gradient(180deg,#2a0b4a 0%,#9c1b6b 55%,#ff6f61 85%,#ffb347 100%);color:#fff;font:17px/1.5 Barlow,system-ui,sans-serif;padding:max(28px,env(safe-area-inset-top)) 18px 40px}
-main{max-width:560px;margin:0 auto}
-h1{font:clamp(48px,15vw,84px)/.95 Anton,Impact,sans-serif;margin:24px 0 8px;text-shadow:0 5px 0 rgba(42,11,74,.45)}
-p{margin:0 0 28px;color:#ffe9f4}
-a.card{display:flex;align-items:center;gap:16px;padding:18px;border-radius:20px;background:rgba(20,8,40,.55);color:#fff;text-decoration:none;border:1px solid rgba(255,255,255,.18);margin-bottom:12px}
-a.card:focus-visible{outline:2px solid #22e3ff;outline-offset:3px}
-.ic{flex:none;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#ff3ea5,#ffb347);display:grid;place-items:center;font:26px Anton,Impact,sans-serif;color:#2a0b4a}
-b{display:block;font-size:20px}
-small{color:#f3d9ea}
-</style>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<link href="compartido/tema.css" rel="stylesheet">
+<link href="compartido/pagina.css" rel="stylesheet">
 </head>
 <body>
 <main>
   <h1>Mis páginas</h1>
   <p>Proyectos personales hechos con Claude.</p>
-  <a class="card" href="mapa/"><span class="ic">PY</span><span><b>Mapa Central</b><small>Asunción y Central en vivo, con hora y clima, estilo juego</small></span></a>
+  <!-- Las tarjetas se arman solas desde paginas.js -->
+  <nav id="lista" aria-label="Páginas"></nav>
 </main>
+<script type="module">
+import { PAGINAS } from './paginas.js';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+document.getElementById('lista').innerHTML = PAGINAS.map(p =>
+  `<a class="card" href="${esc(p.url)}"><span class="ic">${esc(p.icono)}</span><span><b>${esc(p.titulo)}</b><small>${esc(p.descripcion)}</small></span></a>`
+).join('');
+</script>
 </body>
 </html>

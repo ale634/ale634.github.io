@@ -1,0 +1,62 @@
+/* =========================================================
+   Tema compartido de todas las páginas del sitio
+   Colores, letras y piezas comunes (botones, filas, selectores).
+   Si cambiás un color acá, cambia en todas las páginas.
+   ========================================================= */
+:root {
+  /* Colores principales */
+  --rosa: #ff3ea5;
+  --rosa-claro: #ff8fca;
+  --naranja: #ff8a5b;
+  --ambar: #ffb347;
+  --cian: #22e3ff;
+  --tinta: #1a0628;          /* texto oscuro sobre botones claros */
+  --fondo: #140b2e;
+  --panel: rgba(16, 9, 38, .88);
+  --panel-solido: rgba(16, 9, 38, .98);
+  --linea: rgba(255, 255, 255, .14);
+  --suave: #cbc1e8;          /* texto secundario */
+  --claro: #efe8ff;
+  --degrade: linear-gradient(135deg, var(--rosa), var(--naranja));
+  --atardecer: linear-gradient(180deg, #2a0b4a 0%, #9c1b6b 48%, #ff6f61 78%, #ffb347 100%);
+
+  /* Letras (se cargan desde Google Fonts en cada página) */
+  --f-titulo: Anton, Impact, sans-serif;
+  --f-ui: 'Barlow Condensed', system-ui, sans-serif;
+  --f-texto: Barlow, system-ui, sans-serif;
+
+  /* Márgenes seguros del celular (muesca, barra de gestos) */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; color: #fff; font: 16px/1.45 var(--f-texto); -webkit-tap-highlight-color: transparent; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--cian); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Botones */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 23px; background: rgba(255, 255, 255, .1); border: 1px solid var(--linea); color: #fff; text-decoration: none; font: 600 17px/1 var(--f-ui); }
+.btn.pri { background: var(--degrade); color: var(--tinta); border-color: transparent; }
+
+/* Selector de opciones (botones en fila) */
+.seg { display: flex; flex-wrap: wrap; gap: 8px; }
+.seg button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: rgba(255, 255, 255, .08); border: 1px solid var(--linea); font: 600 16px var(--f-ui); }
+.seg button.on { background: #fff; color: var(--tinta); border-color: #fff; }
+
+/* Filas de listas */
+.row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 8px 2px; border-bottom: 1px solid var(--linea); text-align: left; }
+.row img { width: 36px; height: 36px; flex: none; }
+.row span { flex: 1; }
+.row b { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.row small { display: block; color: var(--suave); }
+.row .d { flex: none; color: var(--suave); font: 600 15px var(--f-ui); white-space: nowrap; font-style: normal; }
+
+.muted { color: var(--suave); }
+.lead { margin: 6px 0 0; color: var(--claro); }
