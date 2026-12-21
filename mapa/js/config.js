@@ -40,10 +40,8 @@ export const CONFIG = {
   // Vacío = cada celular lo pega en la radio → Todas → Nombre de la canción.
   intermediario: '',
 
-  // Tráfico en vivo con TomTom (la clave la pega cada uno en el mapa y queda solo en su celular)
+  // Tráfico en vivo con TomTom (la clave está guardada en el intermediario de Cloudflare)
   trafico: {
-    tiles: 'https://api.tomtom.com/maps/orbis/traffic/flow/vector/tile/{z}/{x}/{y}?apiVersion=2&key=',
-    rutas: 'https://api.tomtom.com/maps/orbis/routing/routes/calculate?apiVersion=3&key=',
     // Colores según la velocidad comparada con la normal de esa calle (1 = sin demora)
     colores: { parado: '#ff1f4b', lento: '#ff8a1f', normal: '#ffd23f', libre: '#2bdc8c' },
     mostrarLibres: true,          // pintar de verde las calles sin demora
