@@ -13,11 +13,17 @@
      GET  /tomtom/flujo/Z/X/Y     → mosaico de tráfico en vivo
      POST /tomtom/ruta            → ruta con tráfico (mismo cuerpo que TomTom)
 
+   Y la de Mapbox (tráfico que sí cubre Paraguay), con un tope diario
+   para no pasarse del plan gratis:
+     GET  /mapbox/estado          → {"mapbox": true|false}
+     GET  /mapbox/trafico/Z/X/Y   → mosaico de tráfico en vivo
+     GET  /mapbox/ruta?c=lon,lat;lon,lat[;...]&modo=auto|bici|pie → ruta con tráfico
+
    Cómo publicarlo: Cloudflare → Workers & Pages → Create →
    Start with Hello World → Deploy → Edit code → pegá este archivo
    entero → Deploy.
-   Clave de TomTom (opcional): en el Worker → Settings → Variables and
-   Secrets → Add → tipo Secret, nombre TOMTOM_KEY, valor: tu clave → Deploy.
+   Claves (opcionales): en el Worker → Settings → Variables and Secrets →
+   Add → tipo Secret: TOMTOM_KEY y/o MAPBOX_TOKEN → Deploy.
    ========================================================= */
 
 // Páginas que pueden usar este intermediario (así nadie más lo aprovecha)
@@ -39,6 +45,7 @@ export default {
 
     const ruta = new URL(req.url).pathname;
     if (ruta.startsWith('/tomtom/')) return tomtom(req, env, ctx, ruta, cors);
+    if (ruta.startsWith('/mapbox/')) return mapbox(req, env, ctx, ruta, cors);
 
     const url = new URL(req.url).searchParams.get('url') || '';
     if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 500) return json({ error: 'falta ?url= válida' }, 400, cors);
@@ -149,4 +156,52 @@ function conCors(res, cors) {
   const h = new Headers(res.headers);
   for (const [k, v] of Object.entries(cors)) h.set(k, v);
   return new Response(res.body, { status: res.status, headers: h });
+}
+
+/* ---------- Mapbox: usa el secreto MAPBOX_TOKEN, con tope diario ---------- */
+const MB = 'https://api.mapbox.com';
+// Topes por día (el plan gratis da 200.000 mosaicos y 100.000 rutas por mes)
+const TOPE = { mosaicos: 6000, rutas: 3000 };
+const PERFIL = { auto: 'driving-traffic', bici: 'cycling', pie: 'walking' };
+
+// Contador aproximado por día, guardado en la caché de Cloudflare
+async function contar(tipo) {
+  const dia = new Date().toISOString().slice(0, 10);
+  const clave = new Request(`https://cache.local/tope/${tipo}/${dia}`);
+  const r = await caches.default.match(clave);
+  const n = (r ? parseInt(await r.text(), 10) : 0) + 1;
+  await caches.default.put(clave, new Response(String(n), { headers: { 'Cache-Control': 'public, max-age=90000' } }));
+  return n <= TOPE[tipo];
+}
+
+async function mapbox(req, env, ctx, ruta, cors) {
+  const tok = env.MAPBOX_TOKEN;
+  if (ruta === '/mapbox/estado') return json({ mapbox: !!tok }, 200, cors);
+  if (!tok) return json({ error: 'falta el secreto MAPBOX_TOKEN' }, 503, cors);
+  if (req.method !== 'GET') return json({ error: 'solo GET' }, 405, cors);
+
+  // Mosaico de tráfico: /mapbox/trafico/Z/X/Y
+  const m = ruta.match(/^\/mapbox\/trafico\/(\d{1,2})\/(\d{1,7})\/(\d{1,7})$/);
+  if (m) {
+    const clave = new Request('https://cache.local/mbtrafico/' + m[1] + '/' + m[2] + '/' + m[3]);
+    const guardado = await caches.default.match(clave);
+    if (guardado) return conCors(guardado, cors);
+    if (!(await contar('mosaicos'))) return json({ error: 'tope diario de mosaicos' }, 429, cors);
+    const r = await fetch(`${MB}/v4/mapbox.mapbox-traffic-v1/${m[1]}/${m[2]}/${m[3]}.vector.pbf?access_token=${encodeURIComponent(tok)}`);
+    const res = new Response(r.body, { status: r.status, headers: { 'Content-Type': r.headers.get('Content-Type') || 'application/x-protobuf', 'Cache-Control': 'public, max-age=120' } });
+    if (r.ok) ctx.waitUntil(caches.default.put(clave, res.clone()));
+    return conCors(res, cors);
+  }
+
+  // Ruta: /mapbox/ruta?c=lon,lat;lon,lat&modo=auto
+  if (ruta === '/mapbox/ruta') {
+    const q = new URL(req.url).searchParams;
+    const c = q.get('c') || '', perfil = PERFIL[q.get('modo') || 'auto'];
+    if (!perfil || !/^-?\d{1,3}\.\d+,-?\d{1,2}\.\d+(;-?\d{1,3}\.\d+,-?\d{1,2}\.\d+){1,24}$/.test(c)) return json({ error: 'coordenadas no válidas' }, 400, cors);
+    if (!(await contar('rutas'))) return json({ error: 'tope diario de rutas' }, 429, cors);
+    const u = `${MB}/directions/v5/mapbox/${perfil}/${c}?geometries=geojson&overview=full&steps=true&language=es&annotations=congestion&access_token=${encodeURIComponent(tok)}`;
+    const r = await fetch(u);
+    return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+  }
+  return json({ error: 'no existe' }, 404, cors);
 }

@@ -6,7 +6,7 @@ import { app } from './estado.js';
 import { $, esc, store, toast, fly, PT, EMPTY, vec, enArea, fmtD, fmtDur, hhmm, nowMin, reduce } from './util.js';
 import { openSheet, closeSheet } from './hoja.js';
 import { openPlace } from './lugares.js';
-import { rutaTomTom } from './trafico.js';
+import { rutaTomTom, rutaMapbox, proveedorTrafico } from './trafico.js';
 
 const RT = {mode:store.get('cpy.rmode', 'car'), dest:null, from:null, fromMe:false, coords:null, cum:null, total:0, dist:0, dur:0, steps:[], stepAt:[], follow:false, paused:false, watch:null, lastRe:0, off:0, wake:null, last:null};
 const MODOS = [['car', 'Auto'], ['bike', 'Bici'], ['foot', 'A pie']];
@@ -86,6 +86,14 @@ function puntosDePaso(cam, largo) {
 // Si algo falla, ruta normal de OSRM.
 async function getRoute(a, b) {
   RT.demora = null;
+  // Mapbox: ruta, pasos y tiempo con tráfico en un solo pedido (en Paraguay también)
+  if (proveedorTrafico() === 'mapbox') {
+    const rt = await rutaMapbox([a, b], RT.mode);
+    if (rt) {
+      if (RT.mode === 'car' && rt.duration_typical != null) RT.demora = Math.max(0, rt.duration - rt.duration_typical);
+      return rt;
+    }
+  }
   if (RT.mode === 'car') {
     const tt = await rutaTomTom(a, b);
     if (tt) {
@@ -137,7 +145,7 @@ export function renderRouteSheet() {
   openSheet(`<h2>${esc(RT.dest.name)}</h2>
     <div class="seg" id="seg-m">${MODOS.map(([v, l]) => `<button type="button" data-v="${v}" class="${RT.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sum"><b>${fmtDur(RT.dur)}</b><span>${fmtD(RT.dist/1000)} · llegás ${hhmm(nowMin() + RT.dur/60)}</span></div>
-    ${RT.demora != null ? `<p class="demora${RT.demora < 60 ? ' ok' : ''}">${RT.demora < 60 ? 'Tráfico en vivo: sin demoras' : 'Tráfico en vivo: ' + fmtDur(RT.demora) + ' más por atascos'}</p>` : ''}
+    ${RT.demora != null ? `<p class="demora${RT.demora < 60 ? ' ok' : ''}">${RT.demora < 60 ? 'Tráfico en vivo: sin demoras' : 'Tráfico en vivo: ' + fmtDur(RT.demora) + ' más de lo normal'}</p>` : ''}
     <p class="muted">${RT.fromMe ? 'Desde tu ubicación' : 'Desde el centro del mapa, porque no pude leer tu ubicación'}</p>
     <div class="acts"><button class="btn pri" type="button" id="go">${RT.follow ? 'Volver a la navegación' : 'Iniciar navegación'}</button><button class="btn" type="button" id="rclr">Quitar ruta</button><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://waze.com/ul?ll=${RT.dest.lat.toFixed(6)},${RT.dest.lon.toFixed(6)}&navigate=yes" target="_blank" rel="noopener">Ir con Waze</a></div>
     <h3>Indicaciones</h3>

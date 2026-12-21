@@ -33,7 +33,7 @@ mapa/                 Mapa Central (estilo GTA)
 | `filtros.js` | Barra de categorías de abajo |
 | `busqueda.js` | Buscador |
 | `rutas.js` | Ruta GPS, indicaciones, navegación y "mantener apretado para marcar un punto" |
-| `trafico.js` | Tráfico en vivo de TomTom: capa de calles por velocidad, panel "Tráfico" y la ruta que esquiva atascos (la usa `rutas.js`) |
+| `trafico.js` | Tráfico en vivo de Mapbox o TomTom: capa de calles por velocidad, panel "Tráfico" y la ruta que esquiva atascos (la usa `rutas.js`) |
 | `radio.js` | Radio por internet: emisoras de Radio Browser, favoritas, estática al cambiar, barra mínima y controles en la pantalla de bloqueo |
 | `vista-radio.js` | Vista de radio a pantalla completa: emisora actual, ondas animadas, dial de emisoras y minimapa (el mismo mapa achicado abajo a la izquierda). Se abre con el botón de radio o con `mapa/?vista=radio` |
 | `radio.js` (canción) | Si hay un intermediario configurado, pregunta cada 20 s qué está sonando. La frecuencia AM/FM se adivina por el nombre o se carga en `config.js` → `radio.frecuencias` |
@@ -74,7 +74,7 @@ El mapa guarda en el navegador de cada celular los lugares guardados, la categor
 
 Chrome no deja leer desde una página el título que viaja dentro de la transmisión de una radio. Por eso hay un intermediario chico en `cloudflare/radio-info.js`, publicado como Cloudflare Worker (plan gratis). Para publicarlo: Cloudflare → Workers & Pages → Create → Hello World → Deploy → Edit code → pegar el archivo → Deploy. Su dirección (`https://….workers.dev`) se pega en la lista de emisoras → "Nombre de la canción", o en `config.js` → `intermediario` para todos los dispositivos.
 
-El mismo intermediario guarda la clave de TomTom como secreto (Worker → Settings → Variables and Secrets → Secret `TOMTOM_KEY`). Así el tráfico anda en todos los dispositivos sin pegar la clave, y la clave nunca queda en este repositorio. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
+El mismo intermediario guarda las claves de tráfico como secretos (Worker → Settings → Variables and Secrets → Secret `MAPBOX_TOKEN` y/o `TOMTOM_KEY`). Si están las dos, el mapa usa Mapbox, que sí cubre Paraguay. El intermediario tiene un tope diario de pedidos a Mapbox (`TOPE`) para no pasarse del plan gratis. Así el tráfico anda en todos los dispositivos sin pegar la clave, y la clave nunca queda en este repositorio. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
 
 ## Importante
 
@@ -87,6 +87,6 @@ Este repositorio es público: no subas contraseñas, claves de servicios ni dato
 - Horarios y contacto: Overpass API (OpenStreetMap)
 - Buscador: Nominatim (OpenStreetMap)
 - Rutas: OSRM de FOSSGIS (routing.openstreetmap.de)
-- Tráfico y rutas con tráfico: [TomTom](https://developer.tomtom.com) (clave guardada como secreto en el intermediario de Cloudflare). Hoy TomTom no tiene tráfico en vivo de Paraguay
+- Tráfico y rutas con tráfico: [Mapbox](https://www.mapbox.com) (cubre Paraguay) o [TomTom](https://developer.tomtom.com) (clave guardada como secreto en el intermediario de Cloudflare). Hoy TomTom no tiene tráfico en vivo de Paraguay
 - Radio: [Radio Browser](https://www.radio-browser.info) (directorio abierto de radios por internet)
 - Motor del mapa: [MapLibre GL JS](https://maplibre.org) 4.7.1
