@@ -80,7 +80,7 @@ export async function rutaTomTom(a, b) {
   } catch (e) { return null; }
 }
 
-// Mapbox: devuelve la ruta en el mismo formato que OSRM (con pasos y tiempo con tráfico), o null
+// Mapbox: devuelve las rutas (la mejor primero, más hasta 2 alternativas) en el mismo formato que OSRM, o null
 export async function rutaMapbox(pts, modo) {
   if (prov !== 'mapbox') return null;
   try {
@@ -89,7 +89,7 @@ export async function rutaMapbox(pts, modo) {
     if (r.status === 429) { toast('Se llegó al tope diario de tráfico. Uso rutas sin tráfico hasta mañana.', 4200); return null; }
     if (!r.ok) return null;
     const j = await r.json();
-    return j && j.code === 'Ok' && j.routes && j.routes.length ? j.routes[0] : null;
+    return j && j.code === 'Ok' && j.routes && j.routes.length ? j.routes : null;
   } catch (e) { return null; }
 }
 

@@ -20,7 +20,9 @@ export const CONFIG = {
   busqueda: { pais: 'py', caja: '-57.9,-25.0,-57.0,-25.95', nombreZona: 'Asunción y Central' },
 
   // Rutas: metros de desvío antes de recalcular, espera mínima entre recálculos y distancia de llegada
-  ruta: { desvio: { car: 45, bike: 30, foot: 30 }, esperaRecalculoSeg: 20, llegadaMetros: 30 },
+  ruta: { desvio: { car: 45, bike: 30, foot: 30 }, esperaRecalculoSeg: 20, llegadaMetros: 30,
+    // Navegando: cada cuántos minutos buscar un camino más rápido, y cuántos minutos tiene que ahorrar para cambiar
+    revisarMin: 3, ahorroMin: 2 },
 
   // Servicios gratuitos (todos usan datos de OpenStreetMap salvo el clima)
   servicios: {

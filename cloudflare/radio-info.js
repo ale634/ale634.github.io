@@ -199,7 +199,7 @@ async function mapbox(req, env, ctx, ruta, cors) {
     const c = q.get('c') || '', perfil = PERFIL[q.get('modo') || 'auto'];
     if (!perfil || !/^-?\d{1,3}\.\d+,-?\d{1,2}\.\d+(;-?\d{1,3}\.\d+,-?\d{1,2}\.\d+){1,24}$/.test(c)) return json({ error: 'coordenadas no válidas' }, 400, cors);
     if (!(await contar('rutas'))) return json({ error: 'tope diario de rutas' }, 429, cors);
-    const u = `${MB}/directions/v5/mapbox/${perfil}/${c}?geometries=geojson&overview=full&steps=true&language=es&annotations=congestion&access_token=${encodeURIComponent(tok)}`;
+    const u = `${MB}/directions/v5/mapbox/${perfil}/${c}?geometries=geojson&overview=full&steps=true&language=es&annotations=congestion&alternatives=true&access_token=${encodeURIComponent(tok)}`;
     const r = await fetch(u);
     return new Response(r.body, { status: r.status, headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
   }

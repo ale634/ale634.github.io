@@ -85,14 +85,11 @@ function puntosDePaso(cam, largo) {
 // En auto y con clave de TomTom: camino que esquiva el tráfico + indicaciones de OSRM sobre ese camino.
 // Si algo falla, ruta normal de OSRM.
 async function getRoute(a, b) {
-  RT.demora = null;
-  // Mapbox: ruta, pasos y tiempo con tráfico en un solo pedido (en Paraguay también)
+  RT.demora = null; RT.alts = [];
+  // Mapbox: ruta, pasos, tiempo con tráfico y caminos alternativos en un solo pedido (en Paraguay también)
   if (proveedorTrafico() === 'mapbox') {
-    const rt = await rutaMapbox([a, b], RT.mode);
-    if (rt) {
-      if (RT.mode === 'car' && rt.duration_typical != null) RT.demora = Math.max(0, rt.duration - rt.duration_typical);
-      return rt;
-    }
+    const rs = await rutaMapbox([a, b], RT.mode);
+    if (rs) { RT.alts = rs.slice(1); return rs[0]; }
   }
   if (RT.mode === 'car') {
     const tt = await rutaTomTom(a, b);
@@ -126,12 +123,43 @@ async function calcRoute() {
     $('#rclr').onclick = clearRoute;
     return;
   }
+  usarRuta(rt);
+}
+// Demora por tráfico comparada con un día normal (solo Mapbox en auto)
+const demoraDe = rt => RT.mode === 'car' && rt.duration_typical != null ? Math.max(0, rt.duration - rt.duration_typical) : null;
+// Tramos de la ruta con tráfico (moderado, pesado o severo), para pintarlos encima de la línea rosa
+function tramosTrafico(rt) {
+  const cs = rt.geometry.coordinates, cg = (rt.legs[0] && rt.legs[0].annotation && rt.legs[0].annotation.congestion) || [];
+  if (rt.legs.length !== 1 || cg.length !== cs.length - 1) return EMPTY;
+  const fs = []; let cur = null;
+  cg.forEach((c, i) => {
+    if (!['moderate', 'heavy', 'severe'].includes(c)) { cur = null; return; }
+    if (cur && cur.properties.c === c) cur.geometry.coordinates.push(cs[i+1]);
+    else { cur = {type:'Feature', properties:{c}, geometry:{type:'LineString', coordinates:[cs[i], cs[i+1]]}}; fs.push(cur); }
+  });
+  return {type:'FeatureCollection', features:fs};
+}
+function pintarAlternativas() {
+  app.map.getSource('route-alt').setData({type:'FeatureCollection', features:(RT.alts || []).map((r, i) => ({type:'Feature', properties:{i}, geometry:r.geometry}))});
+}
+// Cambiar a una de las rutas alternativas
+function elegirAlternativa(i) {
+  const nueva = RT.alts[i]; if (!nueva) return;
+  RT.alts = RT.alts.filter((_, k) => k !== i).concat(RT.rt ? [RT.rt] : []);
+  usarRuta(nueva);
+}
+function usarRuta(rt) {
+  const map = app.map;
+  RT.rt = rt;
+  if (rt.duration_typical != null) RT.demora = demoraDe(rt);
   const cs = rt.geometry.coordinates, cum = [0];
   for (let i = 1; i < cs.length; i++) { const d = vec(cs[i], cs[i-1]); cum.push(cum[i-1] + Math.hypot(d[0], d[1])); }
   Object.assign(RT, {coords:cs, cum, total:cum[cum.length-1] || 1, dist:rt.distance, dur:rt.duration, steps:rt.legs.flatMap(l => l.steps)});
   const sum = RT.steps.reduce((x, st) => x + st.distance, 0) || 1, k = RT.total / sum; let acc = 0;
   RT.stepAt = RT.steps.map(st => { const v = acc*k; acc += st.distance; return v; });
   map.getSource('route').setData({type:'Feature', properties:{}, geometry:rt.geometry});
+  map.getSource('route-traf').setData(tramosTrafico(rt));
+  pintarAlternativas();
   if (RT.follow) return;
   const b = cs.reduce((bb, c) => bb.extend(c), new maplibregl.LngLatBounds(cs[0], cs[0]));
   map.fitBounds(b, {padding:{top:110, bottom:Math.round(innerHeight*.48), left:40, right:40}, maxZoom:16.5, duration:reduce ? 0 : 900});
@@ -146,8 +174,13 @@ export function renderRouteSheet() {
     <div class="seg" id="seg-m">${MODOS.map(([v, l]) => `<button type="button" data-v="${v}" class="${RT.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sum"><b>${fmtDur(RT.dur)}</b><span>${fmtD(RT.dist/1000)} · llegás ${hhmm(nowMin() + RT.dur/60)}</span></div>
     ${RT.demora != null ? `<p class="demora${RT.demora < 60 ? ' ok' : ''}">${RT.demora < 60 ? 'Tráfico en vivo: sin demoras' : 'Tráfico en vivo: ' + fmtDur(RT.demora) + ' más de lo normal'}</p>` : ''}
+    ${RT.rt && RT.rt.legs[0] && RT.rt.legs[0].summary ? `<p class="lead">Por ${esc(RT.rt.legs[0].summary)}</p>` : ''}
     <p class="muted">${RT.fromMe ? 'Desde tu ubicación' : 'Desde el centro del mapa, porque no pude leer tu ubicación'}</p>
     <div class="acts"><button class="btn pri" type="button" id="go">${RT.follow ? 'Volver a la navegación' : 'Iniciar navegación'}</button><button class="btn" type="button" id="rclr">Quitar ruta</button><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://waze.com/ul?ll=${RT.dest.lat.toFixed(6)},${RT.dest.lon.toFixed(6)}&navigate=yes" target="_blank" rel="noopener">Ir con Waze</a></div>
+    ${(RT.alts || []).length ? `<h3>Otros caminos</h3><div id="alts">${RT.alts.map((r, i) => {
+      const dif = Math.round((r.duration - RT.dur) / 60), via = r.legs[0] && r.legs[0].summary;
+      return `<button class="row" type="button" data-alt="${i}"><span><b>${fmtDur(r.duration)} · ${fmtD(r.distance/1000)}</b><small>${dif > 0 ? dif + ' min más' : dif < 0 ? -dif + ' min menos' : 'Mismo tiempo'}${via ? ' · por ' + esc(via) : ''}</small></span><i class="d">Usar</i></button>`;
+    }).join('')}</div>` : ''}
     <h3>Indicaciones</h3>
     <div id="stps">${RT.steps.map((st, i) => `<button class="row stp" type="button" data-i="${i}">${arrowSVG(st)}<span><b>${esc(stepText(st))}</b>${st.distance > 0 ? `<small>${fmtD(st.distance/1000)}</small>` : ''}</span></button>`).join('')}</div>`, 'route');
   $('#seg-m').onclick = e => {
@@ -159,6 +192,7 @@ export function renderRouteSheet() {
   };
   $('#go').onclick = () => { if (RT.follow) { RT.paused = false; $('#nv-c').hidden = true; closeSheet(); } else startNav(); };
   $('#rclr').onclick = clearRoute;
+  const al = $('#alts'); if (al) al.onclick = e => { const b = e.target.closest('[data-alt]'); if (b) elegirAlternativa(+b.dataset.alt); };
   $('#stps').onclick = e => {
     const r = e.target.closest('.row'); if (!r) return;
     if (RT.follow) { RT.paused = true; $('#nv-c').hidden = false; }
@@ -170,13 +204,14 @@ function clearRoute() {
   stopNav(true);
   Object.assign(RT, {dest:null, coords:null, steps:[], stepAt:[]});
   map.getSource('route').setData(EMPTY); map.getSource('dest').setData(EMPTY);
+  map.getSource('route-alt').setData(EMPTY); map.getSource('route-traf').setData(EMPTY); RT.alts = []; RT.rt = null;
   closeSheet(); toast('Ruta quitada', 1600);
 }
 
 /* ---------- Navegación (seguir la ruta) ---------- */
 async function startNav() {
   if (!navigator.geolocation) { toast('Este navegador no permite leer tu ubicación.'); return; }
-  RT.follow = true; RT.paused = false; RT.off = 0; RT.last = null;
+  RT.follow = true; RT.paused = false; RT.off = 0; RT.last = null; RT.lastCheck = 0;
   document.body.classList.add('nav'); $('#nv-c').hidden = true; closeSheet();
   $('#nv-a').innerHTML = arrowSVG(RT.steps[0]); $('#nv-d').textContent = '';
   $('#nv-t').textContent = 'Buscando tu ubicación…'; $('#nv-r').textContent = '';
@@ -225,6 +260,7 @@ function onFix(pos) {
     RT.off++;
     if (RT.off >= 2 && Date.now() - RT.lastRe > cfg.esperaRecalculoSeg*1000) { RT.lastRe = Date.now(); RT.from = c; RT.fromMe = true; RT.off = 0; $('#nv-t').textContent = 'Recalculando la ruta…'; calcRoute(); }
   } else RT.off = 0;
+  revisarMejor(c, s);
   let i = 0;
   while (i + 1 < RT.stepAt.length && RT.stepAt[i+1] <= s.along + 8) i++;
   const nx = RT.steps[i+1] || RT.steps[i];
@@ -237,8 +273,28 @@ function onFix(pos) {
   if (!RT.paused) map.easeTo({center:c, bearing:brg != null ? brg : map.getBearing(), pitch:60, zoom:17, offset:[0, Math.round(innerHeight*.18)], duration:reduce ? 0 : 900});
 }
 
+// Navegando con Mapbox: cada tanto buscar si apareció un camino más rápido por el tráfico (como Waze)
+let revisando = false;
+async function revisarMejor(c, s) {
+  const cfg = CONFIG.ruta;
+  if (revisando || proveedorTrafico() !== 'mapbox' || RT.mode !== 'car' || Date.now() - (RT.lastCheck || 0) < cfg.revisarMin * 60000) return;
+  if (!RT.lastCheck) { RT.lastCheck = Date.now(); return; }   // la primera vez solo empieza a contar
+  RT.lastCheck = Date.now(); revisando = true;
+  try {
+    const rs = await rutaMapbox([c, [RT.dest.lon, RT.dest.lat]], 'car');
+    if (!rs || !RT.follow) return;
+    const restante = RT.dur * Math.max(0, RT.total - s.along) / RT.total, mejor = rs[0];
+    if (mejor.duration < restante - cfg.ahorroMin * 60) {
+      RT.from = c; RT.fromMe = true; RT.alts = rs.slice(1);
+      usarRuta(mejor);
+      toast(`Encontré un camino ${Math.round((restante - mejor.duration) / 60)} min más rápido por el tráfico`, 4500);
+      try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {}
+    }
+  } finally { revisando = false; }
+}
+
 /* ---------- Usado por lugares.js al tocar el mapa ---------- */
-export const tocoRuta = box => !!RT.coords && app.map.queryRenderedFeatures(box, {layers:['dest', 'route-line']}).length > 0;
+export const tocoRuta = box => !!RT.coords && app.map.queryRenderedFeatures(box, {layers:['dest', 'route-line', 'route-alt']}).length > 0;
 
 /* ---------- Mantener apretado: marcar un punto ---------- */
 let lpT = 0, lpP = null, lpAt = 0;
@@ -253,6 +309,8 @@ function setPin(ll) {
 export function iniciarRutas() {
   const map = app.map;
   $('#nv-x').onclick = () => { stopNav(); renderRouteSheet(); };
+  // Tocar un camino gris en el mapa lo elige
+  map.on('click', 'route-alt', e => { const f = e.features && e.features[0]; if (f) elegirAlternativa(+f.properties.i); });
   $('#nv-c').onclick = () => { RT.paused = false; $('#nv-c').hidden = true; if (RT.last) map.easeTo({center:RT.last, pitch:60, zoom:17, offset:[0, Math.round(innerHeight*.18)]}); };
   $('#nv-tx').onclick = renderRouteSheet; $('#nv-a').onclick = renderRouteSheet;
   map.on('dragstart', e => { if (RT.follow && e.originalEvent) { RT.paused = true; $('#nv-c').hidden = false; } });

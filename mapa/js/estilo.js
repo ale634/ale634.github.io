@@ -12,7 +12,9 @@ const W = a => ['interpolate', ['exponential', 1.6], ['zoom'], ...a];      // an
 const inCls = list => ['match', ['get', 'class'], list, true, false];
 
 // Colores fijos de la ruta GPS
-const RUTA = {linea:'#ff3ea5', centro:'#ffd9ee'};
+const RUTA = {linea:'#ff3ea5', centro:'#ffd9ee', alternativa:'#9b8fc4'};
+// Tramos de la ruta con tráfico (mismos colores que la capa de tráfico)
+const TRAF = CONFIG.trafico.colores;
 
 const CAPAS = [
   // Suelo y agua
@@ -42,8 +44,10 @@ const CAPAS = [
   {id:'bld', type:'fill-extrusion', source:'omt', 'source-layer':'building', minzoom:14, paint:{'fill-extrusion-height':['coalesce', ['get', 'render_height'], 6], 'fill-extrusion-base':['coalesce', ['get', 'render_min_height'], 0]}},
 
   // Ruta GPS (encima de los edificios, debajo de los nombres)
+  {id:'route-alt', type:'line', source:'route-alt', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':RUTA.alternativa, 'line-width':W([10, 3, 16, 8, 19, 16]), 'line-opacity':.75}},
   {id:'route-glow', type:'line', source:'route', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':RUTA.linea, 'line-width':W([10, 8, 16, 24, 19, 44]), 'line-blur':W([10, 4, 16, 10, 19, 18]), 'line-opacity':.45}},
   {id:'route-line', type:'line', source:'route', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':RUTA.linea, 'line-width':W([10, 3.5, 16, 9, 19, 18])}},
+  {id:'route-traf', type:'line', source:'route-traf', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':['match', ['get', 'c'], 'severe', TRAF.parado, 'heavy', TRAF.lento, TRAF.normal], 'line-width':W([10, 3.5, 16, 9, 19, 18])}},
   {id:'route-core', type:'line', source:'route', layout:{'line-join':'round', 'line-cap':'round'}, paint:{'line-color':RUTA.centro, 'line-width':W([10, 1, 16, 2.6, 19, 5])}},
 
   // Nombres e íconos (los de más abajo en la lista tienen prioridad)
@@ -86,7 +90,8 @@ export function crearEstilo(paleta) {
     sources: {
       omt: {type:'vector', url:'ofm://' + CONFIG.servicios.mapa},
       sel: {type:'geojson', data:EMPTY}, me: {type:'geojson', data:EMPTY}, fav: {type:'geojson', data:EMPTY},
-      route: {type:'geojson', data:EMPTY}, dest: {type:'geojson', data:EMPTY}
+      route: {type:'geojson', data:EMPTY}, dest: {type:'geojson', data:EMPTY},
+      'route-alt': {type:'geojson', data:EMPTY}, 'route-traf': {type:'geojson', data:EMPTY}
     },
     transition: {duration:1400, delay:0},
     layers

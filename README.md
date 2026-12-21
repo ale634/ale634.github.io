@@ -54,6 +54,7 @@ mapa/                 Mapa Central (estilo GTA)
 | Cambiar los colores del mapa de noche, de día… | `mapa/js/paletas.js` → `PALETAS` |
 | Cambiar cuánto oscurece la lluvia o la tormenta | `mapa/js/paletas.js` → `CLIMAS` |
 | Cambiar los colores de botones y paneles de todo el sitio | `compartido/tema.css` → `:root` |
+| Cambiar cada cuánto se busca un camino más rápido navegando | `mapa/js/config.js` → `ruta.revisarMin` y `ruta.ahorroMin` |
 | Cambiar los colores del tráfico o si se pintan las calles libres | `mapa/js/config.js` → `trafico` |
 | Cambiar el país de las emisoras, la estática o el volumen de la radio | `mapa/js/config.js` → `radio` |
 | Cambiar el acercamiento, la inclinación o el giro del minimapa | `mapa/js/config.js` → `radio.minimapa` |
