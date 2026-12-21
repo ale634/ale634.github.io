@@ -36,6 +36,16 @@ export const CONFIG = {
     }
   },
 
+  // Tráfico en vivo con TomTom (la clave la pega cada uno en el mapa y queda solo en su celular)
+  trafico: {
+    tiles: 'https://api.tomtom.com/maps/orbis/traffic/flow/vector/tile/{z}/{x}/{y}?apiVersion=2&key=',
+    rutas: 'https://api.tomtom.com/maps/orbis/routing/routes/calculate?apiVersion=3&key=',
+    // Colores según la velocidad comparada con la normal de esa calle (1 = sin demora)
+    colores: { parado: '#ff1f4b', lento: '#ff8a1f', normal: '#ffd23f', libre: '#2bdc8c' },
+    mostrarLibres: true,          // pintar de verde las calles sin demora
+    puntosDePaso: 8               // máximo de puntos que se usan para que la ruta siga el camino de TomTom
+  },
+
   // Radio por internet (Radio Browser: directorio abierto y gratuito, sin clave)
   radio: {
     pais: 'PY',                // emisoras de este país (código de 2 letras)

@@ -214,3 +214,10 @@ body.vradio #vr-mm { display: block; position: fixed; z-index: 7; left: 16px; bo
 .rinfo summary { min-height: 44px; display: flex; align-items: center; font: 600 16px var(--f-ui); color: var(--claro); cursor: pointer; }
 .rinfo-f { display: flex; gap: 8px; }
 .rinfo-f input { flex: 1; height: 46px; padding: 0 14px; border-radius: 23px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .06); outline: none; font-size: 15px; }
+
+/* ---------- Tráfico ---------- */
+.tf-ley { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 4px; font: 600 15px var(--f-ui); color: var(--claro); }
+.tf-ley span { display: flex; align-items: center; gap: 6px; }
+.tf-ley i { width: 22px; height: 6px; border-radius: 3px; box-shadow: 0 0 8px currentColor; }
+.demora { color: #ff9a6b; }
+.demora.ok { color: #6fe8b0; }

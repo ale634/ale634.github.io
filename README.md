@@ -33,6 +33,7 @@ mapa/                 Mapa Central (estilo GTA)
 | `filtros.js` | Barra de categorías de abajo |
 | `busqueda.js` | Buscador |
 | `rutas.js` | Ruta GPS, indicaciones, navegación y "mantener apretado para marcar un punto" |
+| `trafico.js` | Tráfico en vivo de TomTom: capa de calles por velocidad, panel "Tráfico" para pegar la clave y la ruta que esquiva atascos (la usa `rutas.js`) |
 | `radio.js` | Radio por internet: emisoras de Radio Browser, favoritas, estática al cambiar, barra mínima y controles en la pantalla de bloqueo |
 | `vista-radio.js` | Vista de radio a pantalla completa: emisora actual, ondas animadas, dial de emisoras y minimapa (el mismo mapa achicado abajo a la izquierda). Se abre con el botón de radio o con `mapa/?vista=radio` |
 | `radio.js` (canción) | Si hay un intermediario configurado, pregunta cada 20 s qué está sonando. La frecuencia AM/FM se adivina por el nombre o se carga en `config.js` → `radio.frecuencias` |
@@ -53,6 +54,7 @@ mapa/                 Mapa Central (estilo GTA)
 | Cambiar los colores del mapa de noche, de día… | `mapa/js/paletas.js` → `PALETAS` |
 | Cambiar cuánto oscurece la lluvia o la tormenta | `mapa/js/paletas.js` → `CLIMAS` |
 | Cambiar los colores de botones y paneles de todo el sitio | `compartido/tema.css` → `:root` |
+| Cambiar los colores del tráfico o si se pintan las calles libres | `mapa/js/config.js` → `trafico` |
 | Cambiar el país de las emisoras, la estática o el volumen de la radio | `mapa/js/config.js` → `radio` |
 | Cambiar el acercamiento, la inclinación o el giro del minimapa | `mapa/js/config.js` → `radio.minimapa` |
 | Cambiar un servicio (clima, rutas, buscador) | `mapa/js/config.js` → `servicios` |
@@ -66,7 +68,7 @@ mapa/                 Mapa Central (estilo GTA)
 
 ## Lo que guarda cada celular
 
-El mapa guarda en el navegador de cada celular los lugares guardados, la categoría elegida, el modo de ambiente y el modo de ruta. Usa las claves `cpy.favs`, `cpy.cat`, `cpy.mode` y `cpy.rmode`. La radio usa `cpy.radio.favs` (emisoras favoritas), `cpy.radio.last` (última emisora) y `cpy.radio.cache` (lista de emisoras, se renueva cada 12 horas). Si se les cambia el nombre, se pierde lo guardado.
+El mapa guarda en el navegador de cada celular los lugares guardados, la categoría elegida, el modo de ambiente y el modo de ruta. Usa las claves `cpy.favs`, `cpy.cat`, `cpy.mode` y `cpy.rmode`. El tráfico usa `cpy.tomtom` (clave de TomTom, solo en el celular) y `cpy.trafico` (mostrar u ocultar). La radio usa `cpy.radio.favs` (emisoras favoritas), `cpy.radio.last` (última emisora) y `cpy.radio.cache` (lista de emisoras, se renueva cada 12 horas). Si se les cambia el nombre, se pierde lo guardado.
 
 ## Nombre de la canción (Cloudflare)
 
@@ -83,5 +85,6 @@ Este repositorio es público: no subas contraseñas, claves de servicios ni dato
 - Horarios y contacto: Overpass API (OpenStreetMap)
 - Buscador: Nominatim (OpenStreetMap)
 - Rutas: OSRM de FOSSGIS (routing.openstreetmap.de)
+- Tráfico y rutas con tráfico: [TomTom](https://developer.tomtom.com) (clave gratuita de cada usuario)
 - Radio: [Radio Browser](https://www.radio-browser.info) (directorio abierto de radios por internet)
 - Motor del mapa: [MapLibre GL JS](https://maplibre.org) 4.7.1

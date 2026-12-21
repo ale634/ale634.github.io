@@ -6,6 +6,7 @@ import { app } from './estado.js';
 import { $, esc, store, toast, fly, PT, EMPTY, vec, enArea, fmtD, fmtDur, hhmm, nowMin, reduce } from './util.js';
 import { openSheet, closeSheet } from './hoja.js';
 import { openPlace } from './lugares.js';
+import { rutaTomTom } from './trafico.js';
 
 const RT = {mode:store.get('cpy.rmode', 'car'), dest:null, from:null, fromMe:false, coords:null, cum:null, total:0, dist:0, dur:0, steps:[], stepAt:[], follow:false, paused:false, watch:null, lastRe:0, off:0, wake:null, last:null};
 const MODOS = [['car', 'Auto'], ['bike', 'Bici'], ['foot', 'A pie']];
@@ -58,8 +59,9 @@ export async function startRoute(pl) {
   RT.from = from; RT.fromMe = me;
   await calcRoute();
 }
-async function getRoute(a, b) {
-  const q = `${a[0].toFixed(6)},${a[1].toFixed(6)};${b[0].toFixed(6)},${b[1].toFixed(6)}?overview=full&geometries=geojson&steps=true`;
+// Pide la ruta a OSRM (indicaciones en español). "via" son puntos intermedios opcionales.
+async function osrm(pts) {
+  const q = pts.map(p => p[0].toFixed(6) + ',' + p[1].toFixed(6)).join(';') + '?overview=full&geometries=geojson&steps=true' + (pts.length > 2 ? '&continue_straight=true' : '');
   for (const base of CONFIG.servicios.rutas[RT.mode] || []) {
     try {
       const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 15000);
@@ -69,6 +71,41 @@ async function getRoute(a, b) {
     } catch (e) {}
   }
   return null;
+}
+// Puntos repartidos a lo largo de un camino, para que OSRM siga el mismo recorrido
+function puntosDePaso(cam, largo) {
+  const n = Math.min(CONFIG.trafico.puntosDePaso, Math.floor(largo / 1200));
+  if (n < 1) return [];
+  const cum = [0];
+  for (let i = 1; i < cam.length; i++) { const d = vec(cam[i], cam[i-1]); cum.push(cum[i-1] + Math.hypot(d[0], d[1])); }
+  const tot = cum[cum.length-1], out = [];
+  for (let k = 1; k <= n; k++) { const obj = tot * k / (n + 1); let i = 1; while (i < cum.length - 1 && cum[i] < obj) i++; out.push(cam[i]); }
+  return out;
+}
+// En auto y con clave de TomTom: camino que esquiva el tráfico + indicaciones de OSRM sobre ese camino.
+// Si algo falla, ruta normal de OSRM.
+async function getRoute(a, b) {
+  RT.demora = null;
+  if (RT.mode === 'car') {
+    const tt = await rutaTomTom(a, b);
+    if (tt) {
+      const rt = await osrm([a, ...puntosDePaso(tt.camino, tt.largo || 0), b]);
+      if (rt) {
+        // Quitar las llegadas y salidas de los puntos intermedios
+        const legs = rt.legs, steps = [];
+        legs.forEach((l, i) => l.steps.forEach(st => {
+          const t = st.maneuver && st.maneuver.type;
+          if ((t === 'arrive' && i < legs.length - 1) || (t === 'depart' && i > 0)) return;
+          steps.push(st);
+        }));
+        rt.legs = [{steps}];
+        if (tt.dur) rt.duration = tt.dur + Math.max(0, (rt.distance - tt.largo) / 9);   // tiempo con tráfico de TomTom
+        RT.demora = tt.demora;
+        return rt;
+      }
+    }
+  }
+  return osrm([a, b]);
 }
 async function calcRoute() {
   const map = app.map;
@@ -100,6 +137,7 @@ export function renderRouteSheet() {
   openSheet(`<h2>${esc(RT.dest.name)}</h2>
     <div class="seg" id="seg-m">${MODOS.map(([v, l]) => `<button type="button" data-v="${v}" class="${RT.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sum"><b>${fmtDur(RT.dur)}</b><span>${fmtD(RT.dist/1000)} · llegás ${hhmm(nowMin() + RT.dur/60)}</span></div>
+    ${RT.demora != null ? `<p class="demora${RT.demora < 60 ? ' ok' : ''}">${RT.demora < 60 ? 'Tráfico en vivo: sin demoras' : 'Tráfico en vivo: ' + fmtDur(RT.demora) + ' más por atascos'}</p>` : ''}
     <p class="muted">${RT.fromMe ? 'Desde tu ubicación' : 'Desde el centro del mapa, porque no pude leer tu ubicación'}</p>
     <div class="acts"><button class="btn pri" type="button" id="go">${RT.follow ? 'Volver a la navegación' : 'Iniciar navegación'}</button><button class="btn" type="button" id="rclr">Quitar ruta</button><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://waze.com/ul?ll=${RT.dest.lat.toFixed(6)},${RT.dest.lon.toFixed(6)}&navigate=yes" target="_blank" rel="noopener">Ir con Waze</a></div>
     <h3>Indicaciones</h3>

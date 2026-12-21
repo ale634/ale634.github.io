@@ -17,6 +17,7 @@ import { iniciarBusqueda } from './busqueda.js';
 import { iniciarRutas } from './rutas.js';
 import { iniciarControles, updateZone } from './controles.js';
 import { iniciarRadio } from './radio.js';
+import { iniciarTrafico } from './trafico.js';
 import { iniciarVistaRadio } from './vista-radio.js';
 
 function arrancar() {
@@ -53,6 +54,7 @@ function arrancar() {
   iniciarRutas();
   iniciarControles();
   iniciarRadio();
+  iniciarTrafico();
   iniciarVistaRadio();
 
   map.on('load', () => {
