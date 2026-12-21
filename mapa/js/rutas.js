@@ -101,7 +101,7 @@ export function renderRouteSheet() {
     <div class="seg" id="seg-m">${MODOS.map(([v, l]) => `<button type="button" data-v="${v}" class="${RT.mode === v ? 'on' : ''}">${l}</button>`).join('')}</div>
     <div class="sum"><b>${fmtDur(RT.dur)}</b><span>${fmtD(RT.dist/1000)} · llegás ${hhmm(nowMin() + RT.dur/60)}</span></div>
     <p class="muted">${RT.fromMe ? 'Desde tu ubicación' : 'Desde el centro del mapa, porque no pude leer tu ubicación'}</p>
-    <div class="acts"><button class="btn pri" type="button" id="go">${RT.follow ? 'Volver a la navegación' : 'Iniciar navegación'}</button><button class="btn" type="button" id="rclr">Quitar ruta</button><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a></div>
+    <div class="acts"><button class="btn pri" type="button" id="go">${RT.follow ? 'Volver a la navegación' : 'Iniciar navegación'}</button><button class="btn" type="button" id="rclr">Quitar ruta</button><a class="btn" href="${g}" target="_blank" rel="noopener">Google Maps</a><a class="btn" href="https://waze.com/ul?ll=${RT.dest.lat.toFixed(6)},${RT.dest.lon.toFixed(6)}&navigate=yes" target="_blank" rel="noopener">Ir con Waze</a></div>
     <h3>Indicaciones</h3>
     <div id="stps">${RT.steps.map((st, i) => `<button class="row stp" type="button" data-i="${i}">${arrowSVG(st)}<span><b>${esc(stepText(st))}</b>${st.distance > 0 ? `<small>${fmtD(st.distance/1000)}</small>` : ''}</span></button>`).join('')}</div>`, 'route');
   $('#seg-m').onclick = e => {

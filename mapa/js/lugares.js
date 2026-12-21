@@ -46,6 +46,7 @@ export function openPlace(pl) {
       <button class="btn" type="button" id="favbtn">${isFav(pl) ? 'Quitar de guardados' : 'Guardar'}</button>
       ${pl.pin ? '' : `<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(pl.name + ' Paraguay')}" target="_blank" rel="noopener">Buscar en Google</a>`}
       <a class="btn" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">Google Maps</a>
+      <a class="btn" href="https://waze.com/ul?ll=${pl.lat.toFixed(6)},${pl.lon.toFixed(6)}&navigate=yes" target="_blank" rel="noopener">Ir con Waze</a>
     </div>
     ${pl.pin ? `<p class="muted">Ubicación: ${pl.lat.toFixed(5)}, ${pl.lon.toFixed(5)}</p>` : '<dl class="info" id="det"><div><dt>Detalles</dt><dd class="muted">Buscando horarios y contacto…</dd></div></dl>'}`, 'place');
   $('#rtbtn').onclick = () => startRoute(pl);
