@@ -35,6 +35,7 @@ mapa/                 Mapa Central (estilo GTA)
 | `rutas.js` | Ruta GPS, indicaciones, navegación y "mantener apretado para marcar un punto" |
 | `radio.js` | Radio por internet: emisoras de Radio Browser, favoritas, estática al cambiar, barra mínima y controles en la pantalla de bloqueo |
 | `vista-radio.js` | Vista de radio a pantalla completa: emisora actual, ondas animadas, dial de emisoras y minimapa (el mismo mapa achicado abajo a la izquierda). Se abre con el botón de radio o con `mapa/?vista=radio` |
+| `radio.js` (canción) | Si hay un intermediario configurado, pregunta cada 20 s qué está sonando. La frecuencia AM/FM se adivina por el nombre o se carga en `config.js` → `radio.frecuencias` |
 | `controles.js` | Botones laterales (ubicación, 3D, brújula) y nombre de la zona |
 | `carga.js` | Pantalla de carga, progreso y diagnóstico si el mapa no carga |
 | `hoja.js` | Panel que sube desde abajo |
@@ -66,6 +67,10 @@ mapa/                 Mapa Central (estilo GTA)
 ## Lo que guarda cada celular
 
 El mapa guarda en el navegador de cada celular los lugares guardados, la categoría elegida, el modo de ambiente y el modo de ruta. Usa las claves `cpy.favs`, `cpy.cat`, `cpy.mode` y `cpy.rmode`. La radio usa `cpy.radio.favs` (emisoras favoritas), `cpy.radio.last` (última emisora) y `cpy.radio.cache` (lista de emisoras, se renueva cada 12 horas). Si se les cambia el nombre, se pierde lo guardado.
+
+## Nombre de la canción (Cloudflare)
+
+Chrome no deja leer desde una página el título que viaja dentro de la transmisión de una radio. Por eso hay un intermediario chico en `cloudflare/radio-info.js`, publicado como Cloudflare Worker (plan gratis). Para publicarlo: Cloudflare → Workers & Pages → Create → Hello World → Deploy → Edit code → pegar el archivo → Deploy. Su dirección (`https://….workers.dev`) se pega en la lista de emisoras → "Nombre de la canción", o en `config.js` → `radio.queSuena.intermediario`. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
 
 ## Importante
 

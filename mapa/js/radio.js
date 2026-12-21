@@ -7,7 +7,25 @@ import { openSheet, sheetOpen, sheetKind } from './hoja.js';
 
 const R = CONFIG.radio;
 const CLAVE_FAVS = 'cpy.radio.favs', CLAVE_ULTIMA = 'cpy.radio.last', CLAVE_CACHE = 'cpy.radio.cache';
-const CACHE_HORAS = 12;
+const CACHE_HORAS = 12, CLAVE_INFO = 'cpy.radio.info';
+
+/* ---------- Frecuencia (AM/FM): se adivina por el nombre o se toma de config.js ---------- */
+export function frecuencia(nombre, extra) {
+  if (R.frecuencias[nombre]) return R.frecuencias[nombre];
+  const t = (nombre + ' ' + (extra || '')).replace(/,/g, '.');
+  let m = t.match(/\b(AM|FM)\s*(\d{2,4}(?:\.\d)?)\b/i) || t.match(/\b(\d{2,4}(?:\.\d)?)\s*(AM|FM)\b/i);
+  if (m) {
+    const [n, b] = /\d/.test(m[1]) ? [m[1], m[2]] : [m[2], m[1]], v = parseFloat(n), B = b.toUpperCase();
+    if ((B === 'FM' && v >= 87.5 && v <= 108) || (B === 'AM' && v >= 530 && v <= 1710)) return n + ' ' + B;
+  }
+  m = t.match(/\b(\d{2,4}(?:\.\d)?)\b/g) || [];
+  for (const x of m) {
+    const v = parseFloat(x);
+    if (v >= 87.5 && v <= 108) return x + ' FM';
+    if (v >= 530 && v <= 1710 && !x.includes('.')) return x + ' AM';
+  }
+  return '';
+}
 
 export const st = {
   lista: [],                          // emisoras que se pueden escuchar
@@ -17,7 +35,8 @@ export const st = {
   estado: 'stop',                     // stop | cargando | sonando
   pestana: 'todas',
   filtro: '',
-  caidas: new Set()                   // emisoras que fallaron en esta visita
+  caidas: new Set(),                  // emisoras que fallaron en esta visita
+  cancion: ''                         // lo que está sonando, si la radio lo informa
 };
 const audio = new Audio();
 audio.preload = 'none';
@@ -29,6 +48,7 @@ function limpiar(e) {
     id: e.stationuuid, nombre: (e.name || '').trim(), url: e.url_resolved || e.url,
     logo: /^https:/.test(e.favicon || '') ? e.favicon : '',
     info: [e.state, (e.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '),
+    frec: frecuencia((e.name || '').trim(), e.tags),
     kbps: e.bitrate || 0
   };
 }
@@ -45,7 +65,7 @@ async function pedir(ruta) {
 }
 export async function cargarLista() {
   const c = store.get(CLAVE_CACHE, null);
-  if (c && c.pais === R.pais && Date.now() - c.t < CACHE_HORAS * 3600e3 && c.lista.length) { st.lista = c.lista; return; }
+  if (c && c.v === 2 && c.pais === R.pais && Date.now() - c.t < CACHE_HORAS * 3600e3 && c.lista.length) { st.lista = c.lista; return; }
   if (st.cargando) return st.cargando;
   st.cargando = (async () => {
     const q = `/json/stations/search?countrycode=${encodeURIComponent(R.pais)}&hidebroken=true&order=clickcount&reverse=true&limit=${R.cantidad}`;
@@ -54,7 +74,7 @@ export async function cargarLista() {
     // Solo emisoras con dirección segura (https) y sin HLS: las demás Chrome no las reproduce en una página https
     st.lista = datos.filter(e => !e.hls && /^https:/.test(e.url_resolved || e.url || '')).map(limpiar)
       .filter(e => e.nombre && !vistas.has(norm(e.nombre)) && vistas.add(norm(e.nombre)));
-    store.set(CLAVE_CACHE, {pais: R.pais, t: Date.now(), lista: st.lista});
+    store.set(CLAVE_CACHE, {v: 2, pais: R.pais, t: Date.now(), lista: st.lista});
   })();
   try { await st.cargando; } finally { st.cargando = null; }
 }
@@ -89,7 +109,8 @@ function estaticaOff() {
 
 /* ---------- Reproducir ---------- */
 export function elegir(em) {
-  st.actual = {id: em.id, nombre: em.nombre, url: em.url, logo: em.logo, info: em.info};
+  st.actual = {id: em.id, nombre: em.nombre, url: em.url, logo: em.logo, info: em.info, frec: em.frec || frecuencia(em.nombre)};
+  st.cancion = '';
   store.set(CLAVE_ULTIMA, st.actual);
   sonar();
   contarClic(em.id);
@@ -102,7 +123,25 @@ function sonar() {
   audio.play().catch(err => { if (err && err.name === 'NotAllowedError') { st.estado = 'stop'; estaticaOff(); pintar(); } });
   metadatos();
 }
+/* ---------- Qué está sonando (por el intermediario de Cloudflare) ---------- */
+export const intermediario = () => store.get(CLAVE_INFO, '') || R.queSuena.intermediario;
+let tInfo = 0;
+async function consultarCancion() {
+  clearTimeout(tInfo);
+  const base = intermediario(), em = st.actual;
+  if (!base || !em || st.estado === 'stop') return;
+  try {
+    const r = await fetch(base + (base.includes('?') ? '&' : '?') + 'url=' + encodeURIComponent(em.url), {signal: AbortSignal.timeout(10000)});
+    const d = await r.json();
+    let t = (d.titulo || '').trim();
+    if (t && (t === '-' || /^(unknown|untitled)$/i.test(t) || t === em.nombre)) t = '';
+    if (st.actual === em && t !== st.cancion) { st.cancion = t; pintar(); metadatos(); }
+  } catch (e) {}
+  if (st.actual === em && st.estado !== 'stop') tInfo = setTimeout(consultarCancion, R.queSuena.cadaSeg * 1000);
+}
+
 function parar() {
+  clearTimeout(tInfo); st.cancion = '';
   audio.pause(); audio.removeAttribute('src'); audio.load();
   estaticaOff();
   st.estado = 'stop'; pintar();
@@ -117,7 +156,7 @@ export function saltar(paso) {
   elegir(ronda[(i + paso + ronda.length) % ronda.length]);
 }
 
-audio.addEventListener('playing', () => { st.estado = 'sonando'; estaticaOff(); pintar(); });
+audio.addEventListener('playing', () => { st.estado = 'sonando'; estaticaOff(); pintar(); consultarCancion(); });
 audio.addEventListener('waiting', () => { if (st.estado === 'sonando') { st.estado = 'cargando'; pintar(); } });
 audio.addEventListener('error', () => {
   if (!audio.getAttribute('src') || !st.actual) return;
@@ -131,7 +170,7 @@ function metadatos() {
   if (!('mediaSession' in navigator) || !st.actual) return;
   const em = st.actual;
   navigator.mediaSession.metadata = new MediaMetadata({
-    title: em.nombre, artist: em.info || 'Radio en vivo', album: 'Mapa Central · Radio',
+    title: st.cancion || em.nombre, artist: st.cancion ? em.nombre + (em.frec ? ' ' + em.frec : '') : (em.info || 'Radio en vivo'), album: 'Mapa Central · Radio',
     artwork: em.logo ? [{src: em.logo, sizes: '256x256'}] : []
   });
 }
@@ -158,7 +197,7 @@ function pintar() {
   const bar = $('#radiobar');
   if (st.actual && on) {
     bar.hidden = false;
-    bar.querySelector('.rb-l').innerHTML = logo(st.actual, 'rlogo') + `<span class="rb-t"><b>${esc(st.actual.nombre)}</b><small class="${st.estado}">${textoEstado()}</small></span>`;
+    bar.querySelector('.rb-l').innerHTML = logo(st.actual, 'rlogo') + `<span class="rb-t"><b>${esc(st.actual.nombre)}</b><small class="${st.estado}">${st.estado === 'sonando' && st.cancion ? '♪ ' + esc(st.cancion) : textoEstado()}</small></span>`;
     bar.querySelector('.rb-pp').innerHTML = st.estado === 'stop' ? PLAY : STOP;
   } else bar.hidden = true;
   if ('mediaSession' in navigator) navigator.mediaSession.playbackState = on ? 'playing' : 'paused';
@@ -169,7 +208,7 @@ function pintar() {
 function filaEmisora(em) {
   const fav = st.favs.includes(em.id), act = st.actual && st.actual.id === em.id;
   return `<div class="row rrow${act ? ' act' : ''}${st.caidas.has(em.id) ? ' caida' : ''}" data-id="${esc(em.id)}">
-    <button type="button" class="rplay" data-play="${esc(em.id)}">${logo(em, 'rlogo')}<span><b>${esc(em.nombre)}</b><small>${esc(em.info || 'Paraguay')}${act ? ' · <em>' + textoEstado() + '</em>' : ''}</small></span></button>
+    <button type="button" class="rplay" data-play="${esc(em.id)}">${logo(em, 'rlogo')}<span><b>${esc(em.nombre)}</b><small>${em.frec ? '<span class="frec">' + esc(em.frec) + '</span> ' : ''}${esc(em.info || 'Paraguay')}${act ? ' · <em>' + textoEstado() + '</em>' : ''}</small></span></button>
     <button type="button" class="rfav${fav ? ' on' : ''}" data-fav="${esc(em.id)}" aria-label="${fav ? 'Quitar de favoritas' : 'Agregar a favoritas'}" aria-pressed="${fav}"><svg viewBox="0 0 24 24"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z"/></svg></button>
   </div>`;
 }
@@ -182,7 +221,7 @@ function listaVisible() {
 function pintarHoja() {
   const cont = $('#rlist'); if (!cont) return;
   $('#rnow').innerHTML = st.actual
-    ? `${logo(st.actual, 'rlogo grande')}<span class="rn-t"><small class="${st.estado}">${textoEstado()}</small><b>${esc(st.actual.nombre)}</b></span>
+    ? `${logo(st.actual, 'rlogo grande')}<span class="rn-t"><small class="${st.estado}">${textoEstado()}${st.actual.frec ? ' · ' + esc(st.actual.frec) : ''}</small><b>${esc(st.actual.nombre)}</b>${st.cancion ? '<small class="cancion">♪ ' + esc(st.cancion) + '</small>' : ''}</span>
        <button type="button" class="rbtn" data-act="ant" aria-label="Emisora anterior">${ANT}</button>
        <button type="button" class="rbtn pri" data-act="pp" aria-label="${st.estado === 'stop' ? 'Escuchar' : 'Parar'}">${st.estado === 'stop' ? PLAY : STOP}</button>
        <button type="button" class="rbtn" data-act="sig" aria-label="Emisora siguiente">${SIG}</button>`
@@ -201,9 +240,20 @@ export async function abrirRadio() {
     <div class="seg" id="rtabs"><button type="button" data-tab="favs">Favoritas</button><button type="button" data-tab="todas">Todas</button></div>
     <input id="rq" class="rq" type="search" placeholder="Buscar emisora o ciudad" autocomplete="off" enterkeyhint="search" aria-label="Buscar emisora" value="${esc(st.filtro)}">
     <div id="rlist"></div>
+    <details class="rinfo"><summary>Nombre de la canción</summary>
+      <p class="muted">Pegá la dirección de tu intermediario de Cloudflare (termina en <b>.workers.dev</b>). Queda guardada solo en este celular.</p>
+      <div class="rinfo-f"><input id="rinfo" type="url" placeholder="https://….workers.dev" value="${esc(intermediario())}" autocomplete="off"><button type="button" class="btn pri" id="rinfo-ok">Guardar</button></div>
+    </details>
     <p class="muted rpie">Emisoras de <a href="https://www.radio-browser.info" target="_blank" rel="noopener">Radio Browser</a>. Solo aparecen las que se pueden escuchar desde una página segura.</p>`, 'radio');
   pintarHoja();
   $('#rq').oninput = e => { st.filtro = e.target.value; pintarHoja(); };
+  $('#rinfo-ok').onclick = () => {
+    const v = $('#rinfo').value.trim().replace(/\/+$/, '');
+    if (v && !/^https:\/\/[^\s]+$/.test(v)) { toast('La dirección tiene que empezar con https://'); return; }
+    store.set(CLAVE_INFO, v);
+    toast(v ? 'Listo. Ahora vas a ver qué canción suena, si la radio lo informa.' : 'Listo, sin nombre de canción.', 3200);
+    consultarCancion();
+  };
   try { await cargarLista(); } catch (e) { toast('No pude traer las emisoras. Revisá tu conexión.', 3800); }
   if (sheetKind() === 'radio') pintarHoja();
   document.dispatchEvent(new CustomEvent('radio:cambio'));

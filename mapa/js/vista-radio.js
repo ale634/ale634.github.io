@@ -64,18 +64,28 @@ function ordenDial() {
   const fav = st.favs.map(id => st.lista.find(e => e.id === id)).filter(Boolean);
   return fav.concat(st.lista.filter(e => !st.favs.includes(e.id))).slice(0, 40);
 }
+// Nombre sin la frecuencia (la frecuencia ya se ve en su propio cartel)
+function sinFrec(em) {
+  if (!em.frec) return em.nombre;
+  const n = em.frec.split(' ')[0].replace('.', '[.,]');
+  return em.nombre.replace(new RegExp('\\s*(?:\\b(?:AM|FM)\\s*)?' + n + '(?:\\s*(?:AM|FM)\\b)?', 'i'), '').trim() || em.nombre;
+}
 function pintar() {
   if (!V.on) return;
   const em = st.actual;
   $('#vr-now').innerHTML = em
     ? `<div id="vr-logo" class="vr-logo">${logo(em, 'rlogo')}</div>
-       <div class="vr-txt"><small class="${st.estado}">${textoEstado()}</small><b>${esc(em.nombre)}</b><span>${esc(em.info || 'Paraguay')}</span></div>`
+       <div class="vr-txt"><small class="${st.estado}">${textoEstado()}</small><b>${esc(sinFrec(em))}</b><span>${esc(em.info || 'Paraguay')}</span></div>
+       ${em.frec ? `<div class="vr-frec"><b>${esc(em.frec.split(' ')[0])}</b><small>${esc(em.frec.split(' ')[1] || '')}</small></div>` : ''}`
     : `<div id="vr-logo" class="vr-logo"><span class="rlogo"><i>♪</i></span></div><div class="vr-txt"><small>Radio</small><b>Elegí una emisora</b><span>Tocá una del dial de abajo</span></div>`;
+  const c = $('#vr-cancion');
+  c.hidden = !(em && st.cancion && st.estado !== 'stop');
+  if (!c.hidden && c.dataset.t !== st.cancion) { c.dataset.t = st.cancion; c.innerHTML = `<small>Está sonando</small><b>${esc(st.cancion)}</b>`; }
   $('#vr-pp').innerHTML = st.estado === 'stop' ? PLAY : STOP;
   $('#vr-pp').setAttribute('aria-label', st.estado === 'stop' ? 'Escuchar' : 'Parar');
   const dial = $('#vr-dial');
   if (!st.lista.length) { dial.innerHTML = `<p class="muted">${st.cargando ? 'Buscando emisoras…' : 'No pude traer las emisoras. Revisá tu conexión.'}</p>`; return; }
-  dial.innerHTML = ordenDial().map(e => `<button type="button" class="vr-em${em && em.id === e.id ? ' on' : ''}${st.caidas.has(e.id) ? ' caida' : ''}" data-id="${esc(e.id)}">${logo(e, 'rlogo')}<b>${esc(e.nombre)}</b>${st.favs.includes(e.id) ? '<i class="fav">★</i>' : ''}</button>`).join('');
+  dial.innerHTML = ordenDial().map(e => `<button type="button" class="vr-em${em && em.id === e.id ? ' on' : ''}${st.caidas.has(e.id) ? ' caida' : ''}" data-id="${esc(e.id)}">${logo(e, 'rlogo')}<b>${esc(e.nombre)}</b>${e.frec ? `<small>${esc(e.frec)}</small>` : ''}${st.favs.includes(e.id) ? '<i class="fav">★</i>' : ''}</button>`).join('');
   const act = dial.querySelector('.on'); if (act) act.scrollIntoView({inline: 'center', block: 'nearest', behavior: reduce ? 'auto' : 'smooth'});
 }
 

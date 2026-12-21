@@ -48,6 +48,11 @@ export const CONFIG = {
     ],
     estaticaMs: 650,           // duración del ruido de estática al cambiar de emisora (0 = sin estática)
     volumen: 0.9,
+    // Nombre de la canción: dirección del intermediario de Cloudflare (cloudflare/radio-info.js).
+    // Si queda vacío, se puede pegar desde la lista de emisoras y queda guardado en el celular.
+    queSuena: { intermediario: '', cadaSeg: 20 },
+    // Frecuencias que no se pueden adivinar por el nombre de la emisora: 'Nombre exacto': '99.1 FM'
+    frecuencias: {},
     // Vista de radio: acercamiento e inclinación del minimapa, y si gira según hacia dónde vas
     minimapa: { zoom: 16.3, inclinacion: 30, girarConRumbo: true }
   },

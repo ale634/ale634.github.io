@@ -1,0 +1,103 @@
+/* =========================================================
+   INTERMEDIARIO "QUÉ ESTÁ SONANDO" (Cloudflare Worker)
+   Le pregunta a una radio por internet el nombre de la canción
+   y se lo pasa al mapa. Chrome no deja leer ese dato desde una
+   página web, por eso hace falta este paso intermedio.
+
+   Uso:  https://TU-WORKER.workers.dev/?url=DIRECCION_DE_LA_RADIO
+   Responde: {"titulo": "Artista - Canción", "nombre": "...", "genero": "..."}
+
+   Cómo publicarlo: Cloudflare → Workers & Pages → Create →
+   Start with Hello World → Deploy → Edit code → pegá este archivo
+   entero → Deploy. No necesita claves ni configuración.
+   ========================================================= */
+
+// Páginas que pueden usar este intermediario (así nadie más lo aprovecha)
+const PERMITIDOS = ['https://ale634.github.io', 'http://localhost:8765'];
+const CACHE_SEG = 15;             // guarda la respuesta unos segundos para no molestar a la radio
+const MAX_BYTES = 256 * 1024;     // nunca lee más que esto de la transmisión
+
+export default {
+  async fetch(req, env, ctx) {
+    const origen = req.headers.get('Origin') || '';
+    const cors = {
+      'Access-Control-Allow-Origin': PERMITIDOS.includes(origen) ? origen : PERMITIDOS[0],
+      'Access-Control-Allow-Methods': 'GET, OPTIONS',
+      'Vary': 'Origin'
+    };
+    if (req.method === 'OPTIONS') return new Response(null, { headers: cors });
+    if (origen && !PERMITIDOS.includes(origen)) return json({ error: 'origen no permitido' }, 403, cors);
+
+    const url = new URL(req.url).searchParams.get('url') || '';
+    if (!/^https?:\/\/[^\s]+$/i.test(url) || url.length > 500) return json({ error: 'falta ?url= válida' }, 400, cors);
+
+    // Respuesta reciente guardada
+    const clave = new Request('https://cache.local/?u=' + encodeURIComponent(url));
+    const guardada = await caches.default.match(clave);
+    if (guardada) return new Response(guardada.body, { headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8' } });
+
+    let info = { titulo: null, nombre: null, genero: null };
+    try { info = await leerIcy(url); } catch (e) { info.error = 'sin respuesta de la radio'; }
+    if (!info.titulo) { try { const t = await leerIcecast(url); if (t) info.titulo = t; } catch (e) {} }
+
+    const res = json(info, 200, cors, CACHE_SEG);
+    ctx.waitUntil(caches.default.put(clave, res.clone()));
+    return res;
+  }
+};
+
+function json(obj, status, cors, cacheSeg) {
+  return new Response(JSON.stringify(obj), {
+    status,
+    headers: { ...cors, 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cacheSeg ? `public, max-age=${cacheSeg}` : 'no-store' }
+  });
+}
+
+// Texto que puede venir en UTF-8 o en Latin-1
+function decodificar(bytes) {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes); }
+  catch (e) { return new TextDecoder('latin1').decode(bytes); }
+}
+
+// Lee el título que viaja dentro de la transmisión (metadatos ICY de Shoutcast/Icecast)
+async function leerIcy(url) {
+  const r = await fetch(url, { headers: { 'Icy-MetaData': '1', 'User-Agent': 'Mozilla/5.0 (RadioInfo)' }, signal: AbortSignal.timeout(8000) });
+  const info = { titulo: null, nombre: r.headers.get('icy-name'), genero: r.headers.get('icy-genre') };
+  const cada = parseInt(r.headers.get('icy-metaint') || '0', 10);
+  if (!r.body || !(cada > 0) || cada > MAX_BYTES) { try { r.body && r.body.cancel(); } catch (e) {} return info; }
+
+  const lector = r.body.getReader();
+  let buf = new Uint8Array(0);
+  const leerHasta = async n => {
+    while (buf.length < n) {
+      const { value, done } = await lector.read();
+      if (done) throw new Error('se cortó');
+      const nuevo = new Uint8Array(buf.length + value.length); nuevo.set(buf); nuevo.set(value, buf.length); buf = nuevo;
+      if (buf.length > MAX_BYTES + 4096) throw new Error('demasiado');
+    }
+  };
+  try {
+    await leerHasta(cada + 1);
+    const largo = buf[cada] * 16;
+    if (largo) {
+      await leerHasta(cada + 1 + largo);
+      const meta = decodificar(buf.slice(cada + 1, cada + 1 + largo)).replace(/\0+$/, '');
+      const m = meta.match(/StreamTitle='(.*?)';/s);
+      if (m && m[1].trim()) info.titulo = m[1].trim();
+    }
+  } finally { try { await lector.cancel(); } catch (e) {} }
+  return info;
+}
+
+// Plan B: algunos servidores Icecast publican lo que suena en /status-json.xsl
+async function leerIcecast(url) {
+  const u = new URL(url);
+  const r = await fetch(u.origin + '/status-json.xsl', { signal: AbortSignal.timeout(5000) });
+  if (!r.ok) return null;
+  const d = await r.json();
+  let fuentes = d.icestats && d.icestats.source;
+  if (!fuentes) return null;
+  if (!Array.isArray(fuentes)) fuentes = [fuentes];
+  const f = fuentes.find(s => s.listenurl && new URL(s.listenurl).pathname === u.pathname) || (fuentes.length === 1 ? fuentes[0] : null);
+  return f && (f.title || f.yp_currently_playing) ? String(f.title || f.yp_currently_playing).trim() : null;
+}

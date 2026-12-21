@@ -197,3 +197,20 @@ body.vradio #vr-mm { display: block; position: fixed; z-index: 7; left: 16px; bo
 #vr-vel small { margin-left: 6px; font: 600 16px var(--f-ui); color: var(--suave); }
 .vr-info > small { font-size: 11px; color: var(--suave); opacity: .8; }
 .vr-txt small.sonando { color: var(--cian); }
+
+/* ---------- Radio: frecuencia y canción ---------- */
+.frec { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(34, 227, 255, .14); color: var(--cian); font: 600 13px/1.5 var(--f-ui); }
+.rn-t small.cancion { color: var(--claro); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vr-frec { flex: none; align-self: flex-start; display: grid; justify-items: center; padding: 6px 10px; border-radius: 14px; border: 1px solid rgba(34, 227, 255, .45); background: rgba(34, 227, 255, .08); box-shadow: 0 0 16px rgba(34, 227, 255, .2); }
+.vr-frec b { font: 26px/1 var(--f-titulo); color: var(--cian); }
+.vr-frec small { font: 600 13px/1.1 var(--f-ui); color: var(--suave); }
+.vr-cancion { margin-top: 14px; padding: 10px 14px; border-radius: 16px; background: linear-gradient(90deg, rgba(255, 62, 165, .22), rgba(255, 138, 91, .12)); border-left: 3px solid var(--rosa); animation: vr-entra .5s ease-out; }
+.vr-cancion[hidden] { display: none; }
+.vr-cancion small { display: block; font: 600 13px/1.2 var(--f-ui); color: var(--rosa-claro); text-transform: uppercase; letter-spacing: .6px; }
+.vr-cancion b { display: block; font: 600 19px/1.25 var(--f-texto); overflow-wrap: anywhere; }
+@keyframes vr-entra { from { opacity: 0; transform: translateY(6px); } }
+.vr-em small { font: 600 12px/1 var(--f-ui); color: var(--cian); }
+.rinfo { margin-top: 16px; border-top: 1px solid var(--linea); padding-top: 10px; }
+.rinfo summary { min-height: 44px; display: flex; align-items: center; font: 600 16px var(--f-ui); color: var(--claro); cursor: pointer; }
+.rinfo-f { display: flex; gap: 8px; }
+.rinfo-f input { flex: 1; height: 46px; padding: 0 14px; border-radius: 23px; border: 1px solid var(--linea); background: rgba(255, 255, 255, .06); outline: none; font-size: 15px; }
