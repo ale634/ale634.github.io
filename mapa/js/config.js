@@ -36,6 +36,20 @@ export const CONFIG = {
     }
   },
 
+  // Radio por internet (Radio Browser: directorio abierto y gratuito, sin clave)
+  radio: {
+    pais: 'PY',                // emisoras de este país (código de 2 letras)
+    cantidad: 200,             // cuántas emisoras pedir, las más escuchadas primero
+    servidores: [              // servidores de Radio Browser; se prueban en orden
+      'https://de1.api.radio-browser.info',
+      'https://de2.api.radio-browser.info',
+      'https://fi1.api.radio-browser.info',
+      'https://all.api.radio-browser.info'
+    ],
+    estaticaMs: 650,           // duración del ruido de estática al cambiar de emisora (0 = sin estática)
+    volumen: 0.9
+  },
+
   // Segundos de espera antes de mostrar el diagnóstico si el mapa no carga
   esperaDiagnosticoSeg: 15
 };

@@ -16,6 +16,7 @@ import { iniciarFiltros } from './filtros.js';
 import { iniciarBusqueda } from './busqueda.js';
 import { iniciarRutas } from './rutas.js';
 import { iniciarControles, updateZone } from './controles.js';
+import { iniciarRadio } from './radio.js';
 
 function arrancar() {
   if (!window.maplibregl) {
@@ -50,6 +51,7 @@ function arrancar() {
   iniciarBusqueda();
   iniciarRutas();
   iniciarControles();
+  iniciarRadio();
 
   map.on('load', () => {
     app.ready = true;
