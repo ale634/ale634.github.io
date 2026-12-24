@@ -21,6 +21,7 @@ class CuentasTest {
         assertEquals("1080 AM", frecuencia("Radio Monumental 1080 AM"))
         assertEquals("95.5 FM", frecuencia("Rock & Pop 95,5"))
         assertEquals("100.1 FM", frecuencia("FM 100.1 Canal"))
+        assertEquals("", frecuencia("100% Reggaeton Radio"))
         assertEquals("", frecuencia("Radio 2000"))
         assertEquals("", frecuencia("Radio Ñandutí"))
     }

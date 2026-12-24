@@ -307,7 +307,7 @@ private fun Ficha(e: Emisora, radio: Radio, chico: Boolean) {
     val actual = e.id == radio.actual?.id
     val forma = RoundedCornerShape(18.dp)
     Column(
-        Modifier.width(if (chico) 92.dp else 100.dp).height(if (chico) 88.dp else 128.dp).clip(forma)
+        Modifier.width(if (chico) 92.dp else 100.dp).height(if (chico) 98.dp else 128.dp).clip(forma)
             .background(if (actual) Rosa.copy(alpha = .2f) else Color(0x0FFFFFFF)).border(1.dp, if (actual) Rosa else Linea, forma)
             .clickable { if (actual) radio.alternar() else radio.elegir(e) }
             .alpha(if (e.id in radio.caidas) .45f else 1f).padding(horizontal = 6.dp, vertical = 8.dp),
@@ -329,7 +329,7 @@ private fun Minimapa(mapa: Mapa, alTocar: () -> Unit, modifier: Modifier, medir:
     Box(
         Modifier.fillMaxSize().then(medir).clip(forma)
             .background(Brush.radialGradient(0f to Color.Transparent, .7f to Color.Transparent, 1f to Color(0x8C0A041A)))
-            .border(5.dp, Fondo, forma).border(2.dp, Rosa, forma)
+            .border(2.dp, Rosa, forma).border(5.dp, Fondo, forma)
             .clickable(onClickLabel = "Volver al mapa", onClick = alTocar),
     )
     if (mapa.ubicado) Canvas(Modifier.size(18.dp, 24.dp).offset(y = (-2).dp)) {
