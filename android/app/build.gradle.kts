@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.ale634.mapacentral"
         minSdk = 26            // Android 8 o más nuevo
         targetSdk = 36
-        versionCode = 1        // sumá 1 en cada APK nueva: Android no deja instalar una más vieja encima
-        versionName = "0.1"
+        versionCode = 2        // sumá 1 en cada APK nueva: Android no deja instalar una más vieja encima
+        versionName = "0.2"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {
@@ -34,7 +34,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
 
     // Mapa. La variante OpenGL anda en más equipos que la de Vulkan (radios de auto, celulares viejos)
-    implementation("org.maplibre.gl:android-sdk-${findProperty("motor") ?: "opengl"}:13.8.1")
+    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
 
     // Radio
     implementation("androidx.media3:media3-exoplayer:1.11.2")

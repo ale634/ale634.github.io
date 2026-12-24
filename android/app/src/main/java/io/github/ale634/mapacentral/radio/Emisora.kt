@@ -53,6 +53,13 @@ fun frecuencia(nombre: String, extra: String = ""): String {
     return ""
 }
 
+/** Nombre sin la frecuencia, para cuando la frecuencia ya se ve en su propio cartel. */
+fun Emisora.nombreSolo(): String {
+    if (frecuencia.isEmpty()) return nombre
+    val n = frecuencia.substringBefore(' ').replace(".", "[.,]")
+    return nombre.replace(Regex("""\s*(?:\b(?:AM|FM)\s*)?\b$n(?:\s*(?:AM|FM)\b)?""", RegexOption.IGNORE_CASE), "").trim().ifEmpty { nombre }
+}
+
 /** Respuesta de Radio Browser → emisoras, sin repetidas. A diferencia de la web, acepta http y HLS. */
 fun leerRadioBrowser(texto: String): List<Emisora> {
     val a = JSONArray(texto)

@@ -55,37 +55,42 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, alSeguir: () -> Unit) {
+    var vistaRadio by rememberSaveable { mutableStateOf(false) }
     var lista by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(ambiente.paleta) { mapa.pintar(ambiente.paleta) }
-    SideEffect { mapa.vista.keepScreenOn = mapa.siguiendo }
+    SideEffect { mapa.vista.keepScreenOn = mapa.siguiendo || vistaRadio }
     LaunchedEffect(radio.aviso) {
         if (radio.aviso != null) { delay(4200); radio.aviso = null }
     }
+    BackHandler(vistaRadio) { vistaRadio = false }
     BackHandler(lista) { lista = false }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(Fondo)) {
         val ancha = maxWidth > maxHeight
         val alto = maxHeight
         AndroidView({ mapa.vista }, Modifier.fillMaxSize())
+        if (vistaRadio) VistaRadio(radio, mapa, alTodas = { lista = true }, alMapa = { vistaRadio = false })
         // Oscurece apenas el borde de arriba para que se lean la hora y los íconos del sistema
-        Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color(0x99100926), Color.Transparent))))
+        if (!vistaRadio) Box(Modifier.fillMaxWidth().height(110.dp).background(Brush.verticalGradient(listOf(Color(0x99100926), Color.Transparent))))
 
         Box(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp)) {
-            Column(Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(16.dp)).background(Panel).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                Text(ambiente.hora, color = Color.White, fontFamily = Titulo, fontSize = 26.sp, lineHeight = 30.sp)
-                if (ambiente.clima.isNotEmpty()) Text(ambiente.clima, color = Suave, fontFamily = Condensada, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
-            }
-            Column(Modifier.align(Alignment.TopEnd), Arrangement.spacedBy(10.dp)) {
-                Boton(Iconos.Ubicacion, "Seguir mi ubicación", activo = mapa.siguiendo, alTocar = alSeguir)
-                Boton3d(mapa.en3d, mapa::alternar3d)
-                Boton(Iconos.Norte, "Orientar al norte", Modifier.rotate(-mapa.giro), alTocar = mapa::alNorte)
-            }
-            Column(
-                Modifier.align(if (ancha) Alignment.BottomStart else Alignment.BottomCenter).widthIn(max = 520.dp),
-                Arrangement.spacedBy(6.dp),
-            ) {
-                Creditos()
-                BarraRadio(radio) { lista = true }
+            if (!vistaRadio) {
+                Column(Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(16.dp)).background(Panel).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    Text(ambiente.hora, color = Color.White, fontFamily = Titulo, fontSize = 26.sp, lineHeight = 30.sp)
+                    if (ambiente.clima.isNotEmpty()) Text(ambiente.clima, color = Suave, fontFamily = Condensada, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                }
+                Column(Modifier.align(Alignment.TopEnd), Arrangement.spacedBy(10.dp)) {
+                    Boton(Iconos.Ubicacion, "Seguir mi ubicación", activo = mapa.siguiendo, alTocar = alSeguir)
+                    Boton3d(mapa.en3d, mapa::alternar3d)
+                    Boton(Iconos.Norte, "Orientar al norte", Modifier.rotate(-mapa.giro), alTocar = mapa::alNorte)
+                }
+                Column(
+                    Modifier.align(if (ancha) Alignment.BottomStart else Alignment.BottomCenter).widthIn(max = 520.dp),
+                    Arrangement.spacedBy(6.dp),
+                ) {
+                    Creditos()
+                    BarraRadio(radio) { vistaRadio = true }
+                }
             }
             radio.aviso?.let {
                 Text(
@@ -98,7 +103,7 @@ fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, alSeguir: () -> Unit)
             }
         }
 
-        AnimatedVisibility(!mapa.listo, enter = fadeIn(), exit = fadeOut()) { Carga(mapa) }
+        AnimatedVisibility(!mapa.listo && !vistaRadio, enter = fadeIn(), exit = fadeOut()) { Carga(mapa) }
 
         // Fondo que cierra la lista al tocar afuera
         AnimatedVisibility(lista, enter = fadeIn(), exit = fadeOut()) {

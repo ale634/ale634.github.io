@@ -86,8 +86,8 @@ App nativa en Kotlin, de uso personal. No abre la web: tiene su propio mapa (Map
 |---|---|
 | `…/mapacentral/Ajustes.kt` | **Ajustes**: vista inicial, área, clima, país y servidores de la radio |
 | `…/mapacentral/mapa/` | Mapa, colores según hora y clima, ubicación |
-| `…/mapacentral/radio/` | Emisoras, favoritas y el servicio que las hace sonar |
-| `…/mapacentral/ui/` | Pantallas |
+| `…/mapacentral/radio/` | Emisoras, favoritas, el servicio que las hace sonar, la estática y la medida del sonido que mueve las ondas |
+| `…/mapacentral/ui/` | Pantallas: mapa (`Pantalla.kt`), vista de radio (`VistaRadio.kt`) y lista de emisoras (`RadioUi.kt`) |
 | `app/src/main/assets/` | Estilo, colores e íconos copiados de la web |
 
 - Si cambiás `estilo.js`, `paletas.js`, `categorias.js` o `iconos.js` de la web, pasalos a la app con `node android/herramientas/exportar.cjs`.

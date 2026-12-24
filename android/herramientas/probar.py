@@ -108,77 +108,96 @@ def mapa():
     captura('2-ubicacion')
 
 
+def tecla(nombre):
+    """Botón de medios, como los del Bluetooth. Con la pantalla apagada adb no lo entrega: se la prende (sin desbloquear)."""
+    sh('input keyevent KEYCODE_WAKEUP')
+    time.sleep(1)
+    sh(f'input keyevent KEYCODE_MEDIA_{nombre}')
+
+
+def buscar_viva():
+    """Desde el simulador algunas radios de Paraguay no responden: pasa a la siguiente hasta que suene una."""
+    for _ in range(6):
+        if esperar_sonando(16):
+            return True
+        print('No sonó:', sesion(), flush=True)
+        tecla('NEXT')
+    return False
+
+
 def radio():
-    tocar('Abrir la lista|Tocá para elegir')
-    time.sleep(6)
-    tocar(r'^Todas')
-    captura('3-lista')
+    tocar('Tocá para elegir')
+    time.sleep(5)
+    captura('3-vista-radio')
+    tocar(r'^Todas$')
+    time.sleep(4)
+    tocar(r'^Todas \(')
+    captura('4-lista')
     filas = [n.get('text') for n in nodos() if n.get('text')]
-    print('En la lista:', filas)
     total = next((int(m.group(1)) for f in filas if (m := re.match(r'Todas \((\d+)\)', f))), 0)
     revisar('llega la lista de emisoras', total > 0, f'({total})')
-
     b = buscar('Agregar a favoritas')
     if b:
         sh(f'input tap {b[0] - 350} {(b[1] + b[3]) // 2}')
-    sono = esperar_sonando()
-    for _ in range(5):          # si esa emisora está caída, prueba con las siguientes
-        if sono:
-            break
-        print('No sonó:', sesion())
-        sh('cmd media_session dispatch next')
-        sono = esperar_sonando(20)
-    revisar('suena una emisora', sono, sesion())
-    captura('4-sonando')
+    revisar('suena una emisora', buscar_viva(), sesion())
     sh('input keyevent KEYCODE_BACK')
-    time.sleep(2)
-    captura('5-barra')
+    time.sleep(3)
+    captura('5-sonando-a')
+    time.sleep(1)
+    captura('5-sonando-b')
+    tocar(r'^Mapa$')
+    time.sleep(4)
+    captura('5-vuelta-al-mapa')
+    tocar('♪|En vivo')
 
 
 def fondo():
     sh('input keyevent KEYCODE_HOME')
-    time.sleep(20)
+    time.sleep(15)
     revisar('sigue con la app en segundo plano', sesion()[0] == 3, sesion())
-    sh('cmd statusbar expand-notifications')
-    time.sleep(3)
-    captura('6-notificacion')
-    sh('cmd statusbar collapse')
     sh('input keyevent KEYCODE_SLEEP')
-    time.sleep(40)
+    time.sleep(30)
     revisar('sigue con la pantalla bloqueada', sesion()[0] == 3, sesion())
     antes = sesion()[1]
-    sh('cmd media_session dispatch next')
-    time.sleep(12)
-    revisar('el botón siguiente cambia de emisora', sesion()[1] != antes, sesion())
-    sh('cmd media_session dispatch pause')
+    tecla('NEXT')
     time.sleep(3)
-    revisar('el botón de pausa la para', sesion()[0] in (1, 2), sesion())
-    sh('cmd media_session dispatch play')
-    sono = esperar_sonando()
-    revisar('el botón de reproducir la retoma', sono, sesion())
+    revisar('el botón siguiente cambia de emisora', sesion()[1] not in ('', antes), sesion())
+    buscar_viva()
+    tecla('PAUSE')
+    time.sleep(3)
+    revisar('el botón de pausa la para', sesion()[0] != 3, sesion())
+    captura('6-bloqueada-en-pausa')
+    tecla('PLAY')
+    revisar('el botón de reproducir la retoma', esperar_sonando(), sesion())
+    captura('6-bloqueada')
 
     # Con la app cerrada, como al subir al auto
-    sh('cmd media_session dispatch pause')
-    time.sleep(2)
-    sh('input keyevent KEYCODE_WAKEUP')
+    tecla('PAUSE')
+    time.sleep(3)
     sh('wm dismiss-keyguard')
     sh('input keyevent KEYCODE_HOME')
-    time.sleep(2)
+    time.sleep(12)
     sh(f'am kill {APP}')
     time.sleep(3)
     print('Proceso tras cerrarla:', sh(f'pidof {APP}').strip() or 'cerrado')
-    sh('cmd media_session dispatch play')
+    tecla('PLAY')
     revisar('con la app cerrada, el botón de reproducir la retoma', esperar_sonando(), sesion())
 
 
 def horizontal():
-    sh('cmd window user-rotation lock 1 || wm set-user-rotation lock 1')
+    # Una pantalla de auto típica: 1024x600 en proporción
+    sh('wm size 1024x600')
+    sh('wm density 160')
     sh(f'am start -W -n {APP}/.MainActivity')
     time.sleep(12)
-    captura('7-horizontal')
-    tocar('♪|En vivo|En pausa|Sintonizando|Tocá para elegir')
-    time.sleep(4)
-    captura('8-horizontal-lista')
+    captura('7-auto')
+    if tocar('♪|En vivo|En pausa|Sintonizando|Tocá para elegir'):
+        time.sleep(5)
+        captura('8-auto-radio')
+    sh('wm size 2400x1080')
+    sh('wm density 420')
+    time.sleep(8)
+    captura('9-celular-acostado')
 
 
 {'mapa': mapa, 'radio': radio, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()

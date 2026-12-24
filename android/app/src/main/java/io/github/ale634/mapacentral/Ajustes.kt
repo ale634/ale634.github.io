@@ -22,6 +22,11 @@ object Ajustes {
     const val INCLINACION_SEGUIR = 50.0
     const val VELOCIDAD_GIRO = 2.5f
 
+    // Vista de radio: acercamiento e inclinación del minimapa, y cuántas emisoras muestra el dial
+    const val ZOOM_MINI = 16.3
+    const val INCLINACION_MINI = 30.0
+    const val EMISORAS_DIAL = 40
+
     // Hora y clima que cambian los colores
     const val ZONA_HORARIA = "America/Asuncion"
     const val CLIMA_URL = "https://api.open-meteo.com/v1/forecast?latitude=-25.30&longitude=-57.60" +
@@ -32,6 +37,8 @@ object Ajustes {
     const val PAIS = "PY"
     const val CANTIDAD = 300
     const val HORAS_LISTA = 12          // cada cuántas horas se vuelve a pedir la lista
+    const val ESTATICA_MS = 650L        // ruido al cambiar de emisora: duración mínima (0 = sin estática)
+    const val ESTATICA_VOLUMEN = .35f
     const val REINTENTOS = 6            // si se corta la señal, cuántas veces intenta volver
     val SERVIDORES = listOf(
         "https://de1.api.radio-browser.info",
@@ -42,5 +49,5 @@ object Ajustes {
     // Frecuencias que no se pueden adivinar por el nombre: "Nombre exacto" to "99.1 FM"
     val FRECUENCIAS = mapOf<String, String>()
 
-    const val AGENTE = "MapaCentral/0.1 (Android)"
+    const val AGENTE = "MapaCentral/0.2 (Android)"
 }
