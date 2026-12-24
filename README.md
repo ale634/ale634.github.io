@@ -17,6 +17,7 @@ mapa/                 Mapa Central (estilo GTA)
   index.html          Solo la estructura de la pantalla
   css/mapa.css        Estilos propios del mapa
   js/                 El código, separado por tarea (ver abajo)
+android/              App para Android (APK), aparte de la web (ver abajo)
 ```
 
 ### Las partes del mapa (`mapa/js/`)
@@ -76,6 +77,23 @@ El mapa guarda en el navegador de cada celular los lugares guardados, la categor
 Chrome no deja leer desde una página el título que viaja dentro de la transmisión de una radio. Por eso hay un intermediario chico en `cloudflare/radio-info.js`, publicado como Cloudflare Worker (plan gratis). Para publicarlo: Cloudflare → Workers & Pages → Create → Hello World → Deploy → Edit code → pegar el archivo → Deploy. Su dirección (`https://….workers.dev`) está en `config.js` → `intermediario`.
 
 El mismo intermediario guarda las claves de tráfico como secretos (Worker → Settings → Variables and Secrets → Secret `MAPBOX_TOKEN` y/o `TOMTOM_KEY`). Si están las dos, el mapa usa Mapbox, que sí cubre Paraguay. El intermediario tiene un tope diario de pedidos a Mapbox (`TOPE`) para no pasarse del plan gratis. Así el tráfico anda en todos los dispositivos sin pegar la clave, y la clave nunca queda en este repositorio. Solo acepta pedidos desde `ale634.github.io` (lista `PERMITIDOS`).
+
+## App Android (`android/`)
+
+App nativa en Kotlin, de uso personal. No abre la web: tiene su propio mapa (MapLibre Native) y su propia radio (Media3), que sigue sonando con la app en segundo plano o la pantalla bloqueada.
+
+| Dónde | Qué hace |
+|---|---|
+| `…/mapacentral/Ajustes.kt` | **Ajustes**: vista inicial, área, clima, país y servidores de la radio |
+| `…/mapacentral/mapa/` | Mapa, colores según hora y clima, ubicación |
+| `…/mapacentral/radio/` | Emisoras, favoritas y el servicio que las hace sonar |
+| `…/mapacentral/ui/` | Pantallas |
+| `app/src/main/assets/` | Estilo, colores e íconos copiados de la web |
+
+- Si cambiás `estilo.js`, `paletas.js`, `categorias.js` o `iconos.js` de la web, pasalos a la app con `node android/herramientas/exportar.cjs`.
+- Al subir cambios en `android/`, GitHub Actions (`.github/workflows/android.yml`) arma la APK y la prueba en un Android simulado (`android/herramientas/probar.py`).
+- La APK sale **sin firmar**. La clave para firmarla no está acá porque el repositorio es público. Todas las versiones tienen que firmarse con la misma clave; si no, Android no deja actualizar y hay que desinstalar.
+- En cada versión nueva sumá 1 a `versionCode` en `android/app/build.gradle.kts`.
 
 ## Importante
 

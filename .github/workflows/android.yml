@@ -16,12 +16,12 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - name: Pruebas y APK
         working-directory: android
-        run: ./gradlew --no-daemon --console=plain testReleaseUnitTest assembleRelease 2>&1 | tee ../gradle.txt; exit ${PIPESTATUS[0]}
+        run: ./gradlew --no-daemon --console=plain testDebugUnitTest assembleRelease 2>&1 | tee ../gradle.txt; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with: { name: apk, path: salida }
       - name: Firmar con una clave de prueba descartable
@@ -55,6 +55,14 @@ jobs:
           adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
           mkdir -p capturas
           python3 android/herramientas/probar.py prueba.apk capturas
+      - name: Capturas en miniatura dentro del registro
+        if: always()
+        run: |
+          for f in capturas/*.png; do
+            echo "== $(basename "$f")"
+            convert "$f" -resize 700x700 -quality 60 jpg:- | base64 -w 4000 | sed 's/^/IMG /'
+          done
+          echo '== logcat'; grep -E 'FATAL|AndroidRuntime|mapacentral|Mbgl|ExoPlayer' capturas/logcat.txt | tail -150 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
