@@ -128,7 +128,10 @@ def rutas():
     casa = (-57.6359, -25.2822)
     ir_a(*casa, 0)
     tocar('Buscar un lugar')
-    sh("input text 'Shopping%sdel%sSol'")
+    for i, palabra in enumerate(('Shopping', 'del', 'Sol')):     # en Android 14 el «%s» de input corta el texto
+        if i:
+            sh('input keyevent KEYCODE_SPACE')
+        sh(f'input text {palabra}')
     time.sleep(4)
     captura('2-buscador-a')
     sh('input keyevent 66')
