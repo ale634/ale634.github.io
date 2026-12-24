@@ -116,7 +116,7 @@ fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, explorador: Explorado
                     else Hora(ambiente)
                 }
                 if (!buscando) Column(
-                    Modifier.align(Alignment.TopEnd).padding(top = if (ancha) 0.dp else if (navegando) 118.dp else 60.dp), Arrangement.spacedBy(10.dp),
+                    Modifier.align(Alignment.TopEnd).padding(top = if (ancha) 0.dp else if (navegando) 134.dp else 60.dp), Arrangement.spacedBy(10.dp),
                 ) {
                     Boton(Iconos.Ubicacion, "Seguir mi ubicación", activo = mapa.siguiendo, alTocar = alSeguir)
                     Boton3d(mapa.en3d, mapa::alternar3d)
@@ -221,7 +221,7 @@ private fun Encuadre(mapa: Mapa, explorador: Explorador, guia: Guia, vistaRadio:
     }
     LaunchedEffect(panel, objetivo, guia.navegando, vistaRadio, ancha, alto, mapa.listo) {
         if (vistaRadio || !mapa.listo) return@LaunchedEffect
-        val izq = if (ancha && panel != null) ANCHO_PANEL else 0.dp
+        val izq = if (ancha && (panel != null || guia.navegando)) ANCHO_PANEL else 0.dp
         val abajo = if (!ancha && panel != null) alto * altoPanel(panel) else 0.dp
         // Navegando, tu posición va en la parte de abajo para ver más camino adelante
         val arriba = if (guia.navegando && panel == null) alto * .36f else if (ancha) 0.dp else 110.dp.takeIf { panel != null } ?: 0.dp

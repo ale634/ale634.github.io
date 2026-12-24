@@ -277,6 +277,7 @@ def horizontal():
     # Una pantalla de auto típica: 1024x600 en proporción
     sh('wm size 1024x600')
     sh('wm density 160')
+    sh(f'am force-stop {APP}')      # el mapa toma la densidad al abrir
     sh(f'am start -W -n {APP}/.MainActivity')
     time.sleep(12)
     captura('7-auto')
@@ -296,8 +297,15 @@ def horizontal():
         captura('8-auto-navegar')
     sh('wm size 2400x1080')
     sh('wm density 420')
-    time.sleep(8)
+    sh(f'am force-stop {APP}')
+    sh(f'am start -W -n {APP}/.MainActivity')
+    time.sleep(12)
     captura('9-celular-acostado')
+    tocar('^Mis lugares$')
+    if tocar('^Shopping'):
+        tocar('^Cómo llegar$')
+        time.sleep(8)
+        captura('9-celular-acostado-ruta')
 
 
 {'mapa': mapa, 'rutas': rutas, 'radio': radio, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()

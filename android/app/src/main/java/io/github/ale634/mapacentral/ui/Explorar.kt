@@ -24,12 +24,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +60,7 @@ import java.util.Locale
 fun BarraBusqueda(e: Explorador, enfocado: Boolean, alEnfocar: (Boolean) -> Unit) {
     val teclado = LocalSoftwareKeyboardController.current
     val estilo = TextStyle(color = Color.White, fontFamily = Texto, fontSize = 17.sp)
+    LaunchedEffect(e) { snapshotFlow { e.texto }.collect(e::escribir) }
     val buscar = { e.buscar(); teclado?.hide(); Unit }
     Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
         Row(
@@ -67,17 +71,17 @@ fun BarraBusqueda(e: Explorador, enfocado: Boolean, alEnfocar: (Boolean) -> Unit
                 Icon(Iconos.Lupa, "Buscar", Modifier.size(22.dp), tint = Suave)
             }
             BasicTextField(
-                e.texto, e::escribir, Modifier.weight(1f).onFocusChanged { alEnfocar(it.isFocused) },
-                textStyle = estilo, singleLine = true, cursorBrush = SolidColor(Rosa),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { buscar() },
-                decorationBox = { campo ->
+                e.campo, Modifier.weight(1f).onFocusChanged { alEnfocar(it.isFocused) },
+                textStyle = estilo, lineLimits = TextFieldLineLimits.SingleLine, cursorBrush = SolidColor(Rosa),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), onKeyboardAction = { buscar() },
+                decorator = { campo ->
                     Box(Modifier.heightIn(min = 48.dp), Alignment.CenterStart) {
                         if (e.texto.isEmpty()) Text("Buscar un lugar", style = estilo.copy(color = Suave), maxLines = 1)
                         campo()
                     }
                 },
             )
-            if (e.texto.isNotEmpty()) Box(Modifier.size(48.dp).clip(CircleShape).clickable { e.escribir("") }, Alignment.Center) {
+            if (e.texto.isNotEmpty()) Box(Modifier.size(48.dp).clip(CircleShape).clickable { e.campo.clearText() }, Alignment.Center) {
                 Icon(Iconos.Cerrar, "Borrar la búsqueda", Modifier.size(20.dp), tint = Suave)
             }
         }

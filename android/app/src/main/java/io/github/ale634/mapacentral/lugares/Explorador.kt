@@ -1,6 +1,7 @@
 package io.github.ale634.mapacentral.lugares
 
 import android.content.Context
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,11 +37,13 @@ class Explorador(ctx: Context, private val mapa: Mapa, val categorias: Categoria
     var lista by mutableStateOf<List<Pair<Lugar, Double>>>(emptyList()); private set
     var listaLejos by mutableStateOf(false); private set
 
-    var texto by mutableStateOf(""); private set
+    val campo = TextFieldState()
+    val texto get() = campo.text.toString()
     var enMapa by mutableStateOf<List<Lugar>>(emptyList()); private set
     var enZona by mutableStateOf<List<Lugar>>(emptyList()); private set
     var nota by mutableStateOf(""); private set
 
+    private var buscado = ""
     private var trabajoBusqueda: Job? = null
     private var trabajoDetalles: Job? = null
 
@@ -115,7 +118,8 @@ class Explorador(ctx: Context, private val mapa: Mapa, val categorias: Categoria
     /* ---------- Buscador ---------- */
     /** Mientras escribís: entre los lugares ya cargados en el mapa. */
     fun escribir(t: String) {
-        texto = t
+        if (t == buscado) return            // la pantalla volvió a aparecer con el mismo texto
+        buscado = t
         trabajoBusqueda?.cancel()
         enZona = emptyList()
         val q = normalizar(t.trim())
