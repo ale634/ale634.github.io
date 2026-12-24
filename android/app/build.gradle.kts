@@ -5,7 +5,7 @@ plugins {
 
 android {
     namespace = "io.github.ale634.mapacentral"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
 
     defaultConfig {
         applicationId = "io.github.ale634.mapacentral"
@@ -30,8 +30,8 @@ dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.12.00"))
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.activity:activity-compose:1.11.0")
-    implementation("androidx.core:core-ktx:1.17.0")
+    implementation("androidx.activity:activity-compose:1.13.1")
+    implementation("androidx.core:core-ktx:1.20.0")
 
     // Mapa. La variante OpenGL anda en más equipos que la de Vulkan (radios de auto, celulares viejos)
     implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
