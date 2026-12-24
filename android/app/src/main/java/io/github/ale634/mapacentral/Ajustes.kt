@@ -49,5 +49,22 @@ object Ajustes {
     // Frecuencias que no se pueden adivinar por el nombre: "Nombre exacto" to "99.1 FM"
     val FRECUENCIAS = mapOf<String, String>()
 
-    const val AGENTE = "MapaCentral/0.2 (Android)"
+    // Buscador: país y caja "oeste,norte,este,sur"
+    const val BUSCADOR = "https://nominatim.openstreetmap.org/search"
+    const val BUSCAR_PAIS = "py"
+    const val BUSCAR_CAJA = "-57.9,-25.0,-57.0,-25.95"
+    const val BUSCAR_ZONA = "Asunción y Central"
+    const val DETALLES = "https://overpass-api.de/api/interpreter"      // horarios y teléfonos
+
+    // Rutas y tráfico de Mapbox, a través del intermediario de Cloudflare (ahí está la clave)
+    const val INTERMEDIARIO = "https://radio-info.alej-armin.workers.dev"
+    const val LLEGADA_M = 30.0              // a cuántos metros del destino se da por llegado
+    const val ESPERA_RECALCULO_SEG = 20     // espera mínima entre dos recálculos
+    const val PRECISION_MAX_M = 60f         // posiciones menos exactas que esto no cuentan como desvío
+    const val REVISAR_MIN = 3               // navegando: cada cuántos minutos busca un camino más rápido
+    const val AHORRO_MIN = 2                // y cuántos minutos tiene que ahorrar para cambiar
+    const val ZOOM_NAVEGAR = 17.0
+    const val INCLINACION_NAVEGAR = 60.0
+
+    const val AGENTE = "MapaCentral/0.3 (Android)"
 }

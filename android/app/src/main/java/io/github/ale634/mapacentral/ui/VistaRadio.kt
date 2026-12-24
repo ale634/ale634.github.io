@@ -75,6 +75,8 @@ import io.github.ale634.mapacentral.radio.Nivel
 import io.github.ale634.mapacentral.radio.Niveles
 import io.github.ale634.mapacentral.radio.Radio
 import io.github.ale634.mapacentral.radio.nombreSolo
+import io.github.ale634.mapacentral.rutas.Guia
+import io.github.ale634.mapacentral.rutas.textoDistancia
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -87,7 +89,7 @@ private val RADIO_MINI = 26.dp
  * esta vista lo tapa todo menos un recuadro, y el mapa se centra en ese recuadro.
  */
 @Composable
-fun VistaRadio(radio: Radio, mapa: Mapa, alTodas: () -> Unit, alMapa: () -> Unit) {
+fun VistaRadio(radio: Radio, mapa: Mapa, guia: Guia, alTodas: () -> Unit, alMapa: () -> Unit) {
     var hueco by remember { mutableStateOf(Rect.Zero) }
     var pantalla by remember { mutableStateOf(Size.Zero) }
     LaunchedEffect(Unit) { radio.actualizarLista() }
@@ -120,7 +122,7 @@ fun VistaRadio(radio: Radio, mapa: Mapa, alTodas: () -> Unit, alMapa: () -> Unit
         val medir = Modifier.onGloballyPositioned { hueco = it.boundsInRoot() }
         if (ancha) Row(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp), Arrangement.spacedBy(20.dp)) {
             Column(Modifier.weight(1f)) {
-                Encabezado(alTodas, alMapa)
+                EncabezadoRadio(alTodas, alMapa)
                 Ahora(radio, pulso::floatValue, if (baja) 64.dp else 96.dp)
                 if (!baja) Cancion(radio)
                 Row(Modifier.weight(1f), Arrangement.spacedBy(16.dp), Alignment.CenterVertically) {
@@ -131,10 +133,10 @@ fun VistaRadio(radio: Radio, mapa: Mapa, alTodas: () -> Unit, alMapa: () -> Unit
             }
             Column(Modifier.fillMaxHeight().width(if (baja) 190.dp else 300.dp), Arrangement.spacedBy(12.dp)) {
                 Minimapa(mapa, alMapa, Modifier.fillMaxWidth().weight(1f), medir)
-                Lugar(mapa)
+                Lugar(mapa, guia)
             }
         } else Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-            Encabezado(alTodas, alMapa)
+            EncabezadoRadio(alTodas, alMapa)
             Ahora(radio, pulso::floatValue, 96.dp)
             Cancion(radio)
             Ondas(radio.estado, Modifier.fillMaxWidth().weight(1f).padding(vertical = 8.dp)) { pulso.floatValue = it }
@@ -142,14 +144,14 @@ fun VistaRadio(radio: Radio, mapa: Mapa, alTodas: () -> Unit, alMapa: () -> Unit
             Dial(radio, chico = corta)
             Row(Modifier.padding(top = 18.dp), Arrangement.spacedBy(16.dp), Alignment.Bottom) {
                 Minimapa(mapa, alMapa, Modifier.size(lado), medir)
-                Lugar(mapa)
+                Lugar(mapa, guia)
             }
         }
     }
 }
 
 @Composable
-private fun Encabezado(alTodas: () -> Unit, alMapa: () -> Unit) = Row(
+private fun EncabezadoRadio(alTodas: () -> Unit, alMapa: () -> Unit) = Row(
     Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
 ) {
     Text(
@@ -347,12 +349,19 @@ private fun Minimapa(mapa: Mapa, alTocar: () -> Unit, modifier: Modifier, medir:
 }
 
 @Composable
-private fun Lugar(mapa: Mapa) = Column {
+private fun Lugar(mapa: Mapa, guia: Guia) = Column {
     if (mapa.velocidad >= 0) Row(verticalAlignment = Alignment.Bottom) {
         Text("${mapa.velocidad}", color = Cian, fontFamily = Titulo, fontSize = 40.sp, lineHeight = 48.sp)
         Spacer(Modifier.width(6.dp))
         Text("km/h", Modifier.padding(bottom = 8.dp), color = Suave, fontFamily = Condensada, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
     }
-    Text(mapa.zona.uppercase(), color = Color.White, fontFamily = Titulo, fontSize = 22.sp, lineHeight = 28.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    val paso = guia.ruta?.pasos?.getOrNull(guia.proximo)
+    if (guia.navegando && paso != null) {       // navegando, la próxima indicación reemplaza al barrio
+        Row(Modifier, Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            Giro(paso, 28.dp)
+            Text(textoDistancia(guia.faltaPaso), color = Color.White, fontFamily = Titulo, fontSize = 24.sp, lineHeight = 32.sp)
+        }
+        Text(paso.texto, color = RosaClaro, fontFamily = Texto, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+    } else Text(mapa.zona.uppercase(), color = Color.White, fontFamily = Titulo, fontSize = 22.sp, lineHeight = 28.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     Text("© OpenStreetMap · OpenFreeMap", color = Suave, fontFamily = Texto, fontSize = 11.sp)
 }

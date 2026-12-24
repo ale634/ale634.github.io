@@ -35,7 +35,7 @@ jobs:
       matrix: { api: [34, 29] }      # Android 14 y Android 10
     needs: armar
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -69,6 +69,10 @@ jobs:
       - name: Probar el mapa
         timeout-minutes: 5
         run: python3 android/herramientas/probar.py capturas mapa prueba.apk
+      - name: Probar lugares, rutas y navegación
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        timeout-minutes: 8
+        run: python3 android/herramientas/probar.py capturas rutas
       - name: Probar la radio
         if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
         timeout-minutes: 6
@@ -79,7 +83,7 @@ jobs:
         run: python3 android/herramientas/probar.py capturas fondo
       - name: Probar en horizontal
         if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: python3 android/herramientas/probar.py capturas horizontal
       - name: Capturas en miniatura dentro del registro
         if: always()

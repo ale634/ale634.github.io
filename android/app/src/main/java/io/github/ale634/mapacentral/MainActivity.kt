@@ -12,12 +12,15 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import io.github.ale634.mapacentral.lugares.Categorias
+import io.github.ale634.mapacentral.lugares.Explorador
 import io.github.ale634.mapacentral.mapa.Ambiente
 import io.github.ale634.mapacentral.mapa.Colores
 import io.github.ale634.mapacentral.mapa.Mapa
 import io.github.ale634.mapacentral.mapa.tienePermisoUbicacion
 import io.github.ale634.mapacentral.mapa.ubicaciones
 import io.github.ale634.mapacentral.radio.Radio
+import io.github.ale634.mapacentral.rutas.Guia
 import io.github.ale634.mapacentral.ui.Pantalla
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -27,6 +30,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var mapa: Mapa
     private lateinit var ambiente: Ambiente
     private lateinit var radio: Radio
+    private lateinit var explorador: Explorador
+    private lateinit var guia: Guia
     private val permiso = MutableStateFlow(false)
 
     private val pedirPermisos = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
@@ -44,17 +49,20 @@ class MainActivity : ComponentActivity() {
 
         val colores = Colores(assets.open("colores.json").bufferedReader().use { it.readText() })
         ambiente = Ambiente(colores)
-        mapa = Mapa(this, colores)
+        val categorias = Categorias(assets.open("categorias.json").bufferedReader().use { it.readText() })
+        mapa = Mapa(this, colores, categorias)
         mapa.vista.onCreate(null)
         radio = Radio(applicationContext)
+        explorador = Explorador(this, mapa, categorias, lifecycleScope)
+        guia = Guia(this, mapa, lifecycleScope) { radio.aviso = it }
 
-        setContent { Pantalla(mapa, ambiente, radio, alSeguir = ::seguir) }
+        setContent { Pantalla(mapa, ambiente, radio, explorador, guia, alSeguir = ::seguir) }
 
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { ambiente.seguir() }
                 launch { radio.actualizarLista() }
-                launch { permiso.collectLatest { si -> if (si) ubicaciones().collect(mapa::ubicar) } }
+                launch { permiso.collectLatest { si -> if (si) ubicaciones().collect { guia.alUbicar(it); mapa.ubicar(it) } } }
             }
         }
         permiso.value = tienePermisoUbicacion()

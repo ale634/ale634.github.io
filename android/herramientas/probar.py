@@ -1,11 +1,14 @@
 """Prueba la APK en un Android conectado por adb: abre, elige una emisora y revisa que
 siga sonando en segundo plano y con la pantalla bloqueada. Guarda capturas.
    python3 probar.py carpeta_capturas mapa app.apk
-   python3 probar.py carpeta_capturas radio|fondo|horizontal"""
+   python3 probar.py carpeta_capturas rutas|radio|fondo|horizontal"""
+import json
 import re
 import subprocess
 import sys
 import time
+import urllib.parse
+import urllib.request
 import xml.etree.ElementTree as ET
 
 SALIDA, ETAPA = sys.argv[1:3]
@@ -108,6 +111,92 @@ def mapa():
     captura('2-ubicacion')
 
 
+def pedir(url):
+    r = urllib.request.Request(url, headers={'User-Agent': 'MapaCentral-prueba/0.3'})
+    return json.load(urllib.request.urlopen(r, timeout=30))
+
+
+def ir_a(lon, lat, nudos=16):
+    adb('emu', 'geo', 'fix', f'{lon:.6f}', f'{lat:.6f}', '100', '9', str(nudos))
+
+
+def textos():
+    return ' | '.join(t for n in nodos() for t in (n.get('text'), n.get('content-desc')) if t)
+
+
+def rutas():
+    casa = (-57.6359, -25.2822)
+    ir_a(*casa, 0)
+    tocar('Buscar un lugar')
+    sh("input text 'Shopping%sdel%sSol'")
+    time.sleep(4)
+    captura('2-buscador-a')
+    sh('input keyevent 66')
+    time.sleep(8)
+    captura('2-buscador-b')
+    revisar('el buscador encuentra en toda la zona', bool(buscar('En toda la zona')))
+    caja = '-57.9,-25.0,-57.0,-25.95'
+    d = pedir('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&countrycodes=py&accept-language=es&bounded=1&viewbox='
+              + caja + '&q=' + urllib.parse.quote('Shopping del Sol'))[0]
+    destino = (float(d['lon']), float(d['lat']))
+    b = buscar('En toda la zona')
+    sh(f'input tap {(b[0] + b[2]) // 2} {b[3] + 90}')
+    time.sleep(9)
+    captura('2-ficha')
+    tocar('^Guardar$')
+    revisar('se guarda el lugar', bool(buscar('Quitar de guardados')))
+    ir_a(*casa, 0)
+    tocar('^Cómo llegar$')
+    time.sleep(8)
+    captura('2-ruta')
+    revisar('calcula la ruta desde tu ubicación', bool(buscar('Desde tu ubicación')))
+    revisar('la ruta trae dato de tráfico', bool(buscar('Tráfico en vivo')))
+    tocar('^Bici$')
+    time.sleep(6)
+    revisar('calcula en bici', bool(buscar('^Iniciar$')) and not buscar('Tráfico en vivo:'))
+    tocar('^Auto$')
+    time.sleep(6)
+    tocar('^Iniciar$')
+    time.sleep(3)
+    captura('2-navegar-a')
+
+    camino = pedir('https://radio-info.alej-armin.workers.dev/mapbox/ruta?modo=auto&c=%.6f,%.6f;%.6f,%.6f' % (*casa, *destino))
+    puntos = camino['routes'][0]['geometry']['coordinates']
+    antes = textos()
+    for p in puntos[1:40]:
+        ir_a(*p)
+        time.sleep(1)
+    captura('2-navegar-b')
+    ahora = textos()
+    print('Al salir:', antes[:300], '\nEn camino:', ahora[:300], flush=True)
+    revisar('la navegación avanza', 'llegás' in ahora and ahora != antes and 'Buscando tu' not in ahora)
+    tocar('Tocá para elegir|En pausa')
+    time.sleep(5)
+    captura('2-navegar-radio')
+    tocar('^Mapa$')
+    # Desvío: a unos 400 m del camino
+    visto = False
+    x, y = puntos[40]
+    for i in range(6):
+        ir_a(x + .003 + i * .0001, y + .003)
+        time.sleep(1)
+        visto = visto or 'Recalculando' in textos()
+    print('Se vio el cartel de recalcular:', visto)
+    time.sleep(8)
+    captura('2-navegar-desvio')
+    ahora = textos()
+    revisar('recalcula al desviarse', 'llegás' in ahora and 'Recalculando' not in ahora, ahora[:200])
+    for p in puntos[-3:]:
+        ir_a(*p)
+        time.sleep(2)
+    captura('2-llegada')
+    for _ in range(3):
+        ir_a(*destino)
+        time.sleep(1)
+    time.sleep(2)
+    revisar('avisa la llegada y termina', not buscar('^Terminar$'))
+
+
 def tecla(nombre):
     """Botón de medios, como los del Bluetooth. Con la pantalla apagada adb no lo entrega: se la prende (sin desbloquear)."""
     sh('input keyevent KEYCODE_WAKEUP')
@@ -194,13 +283,24 @@ def horizontal():
     if tocar('♪|En vivo|En pausa|Sintonizando|Tocá para elegir'):
         time.sleep(5)
         captura('8-auto-radio')
+        tocar('^Mapa$')
+    tocar('^Mis lugares$')
+    if tocar('^Shopping'):
+        ir_a(-57.6359, -25.2822, 0)
+        tocar('^Cómo llegar$')
+        time.sleep(8)
+        captura('8-auto-ruta')
+        tocar('^Iniciar$')
+        ir_a(-57.6354, -25.2826)
+        time.sleep(5)
+        captura('8-auto-navegar')
     sh('wm size 2400x1080')
     sh('wm density 420')
     time.sleep(8)
     captura('9-celular-acostado')
 
 
-{'mapa': mapa, 'radio': radio, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()
+{'mapa': mapa, 'rutas': rutas, 'radio': radio, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()
 registro = adb('logcat', '-d')
 open(f'{SALIDA}/logcat.txt', 'w').write(registro)
 revisar('sin cierres inesperados', 'FATAL EXCEPTION' not in registro and f'Fatal signal' not in registro)
