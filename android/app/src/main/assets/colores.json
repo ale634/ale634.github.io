@@ -1,0 +1,288 @@
+{
+ "paletas": {
+  "night": {
+   "land": "#170d35",
+   "res": "#1e1244",
+   "ind": "#22123f",
+   "park": "#0f3346",
+   "wood": "#0c2c39",
+   "water": "#06173d",
+   "waterEdge": "#1fd6ff",
+   "minor": "#3a2a78",
+   "main": "#ff7ad1",
+   "major": "#ff3ea5",
+   "hwy": "#ffb347",
+   "glow": "#ff3ea5",
+   "glowOp": 0.55,
+   "rail": "#5b4a9a",
+   "bnd": "#22e3ff",
+   "bld": "#2c1c63",
+   "bldOp": 0.92,
+   "label": "#f6ecff",
+   "halo": "#120a2a",
+   "city": "#ffffff",
+   "sky": "#0b0620",
+   "horizon": "#47186e",
+   "fog": "#1a0d3a"
+  },
+  "dawn": {
+   "land": "#ead6e3",
+   "res": "#e2c9dc",
+   "ind": "#dcc0cf",
+   "park": "#a5cfb2",
+   "wood": "#8dbf9f",
+   "water": "#79b8ea",
+   "waterEdge": "#fff0f6",
+   "minor": "#ffffff",
+   "main": "#ffc3cf",
+   "major": "#ff9fb4",
+   "hwy": "#ffb07a",
+   "glow": "#ffe0ec",
+   "glowOp": 0.12,
+   "rail": "#b9a1b6",
+   "bnd": "#b35cff",
+   "bld": "#d6bed3",
+   "bldOp": 0.9,
+   "label": "#3a2848",
+   "halo": "#fff5fa",
+   "city": "#2a1838",
+   "sky": "#c9a7e8",
+   "horizon": "#ffd0b8",
+   "fog": "#efd6e6"
+  },
+  "day": {
+   "land": "#f3e7d3",
+   "res": "#eddcc4",
+   "ind": "#e9d4cb",
+   "park": "#a7d99a",
+   "wood": "#86c985",
+   "water": "#3fc8e2",
+   "waterEdge": "#17a6cb",
+   "minor": "#ffffff",
+   "main": "#ffd08a",
+   "major": "#ffa36c",
+   "hwy": "#ff6f61",
+   "glow": "#ffffff",
+   "glowOp": 0,
+   "rail": "#b9a99a",
+   "bnd": "#e0458f",
+   "bld": "#e7d3ba",
+   "bldOp": 0.9,
+   "label": "#2a2236",
+   "halo": "#ffffff",
+   "city": "#1d1530",
+   "sky": "#7fd3f7",
+   "horizon": "#e8f6ff",
+   "fog": "#e9f3f7"
+  },
+  "golden": {
+   "land": "#f4bf98",
+   "res": "#f0ae8c",
+   "ind": "#eaa28e",
+   "park": "#b9c07c",
+   "wood": "#9fb46f",
+   "water": "#1fb5c9",
+   "waterEdge": "#ffe2b8",
+   "minor": "#fff1e0",
+   "main": "#ffe08a",
+   "major": "#ff8a7a",
+   "hwy": "#ff4f8b",
+   "glow": "#ffd3a8",
+   "glowOp": 0.28,
+   "rail": "#c0857a",
+   "bnd": "#ff4f8b",
+   "bld": "#e48d7c",
+   "bldOp": 0.9,
+   "label": "#3d1631",
+   "halo": "#ffe6d2",
+   "city": "#3a0f2e",
+   "sky": "#ff8f6b",
+   "horizon": "#ffd38a",
+   "fog": "#ffb48a"
+  }
+ },
+ "climas": {
+  "cloudy": {
+   "k": 0.3,
+   "c": "#9aa1aa",
+   "n": "#2b2f3a"
+  },
+  "rain": {
+   "k": 0.45,
+   "c": "#66707c",
+   "n": "#1c2030"
+  },
+  "storm": {
+   "k": 0.6,
+   "c": "#3a4050",
+   "n": "#121522"
+  },
+  "fog": {
+   "k": 0.5,
+   "c": "#d3d6da",
+   "n": "#3a3e4c"
+  }
+ },
+ "pintura": [
+  [
+   "bg",
+   "background-color",
+   "land"
+  ],
+  [
+   "lc-wood",
+   "fill-color",
+   "wood"
+  ],
+  [
+   "lc-grass",
+   "fill-color",
+   "park"
+  ],
+  [
+   "lu-res",
+   "fill-color",
+   "res"
+  ],
+  [
+   "lu-ind",
+   "fill-color",
+   "ind"
+  ],
+  [
+   "lu-green",
+   "fill-color",
+   "park"
+  ],
+  [
+   "park",
+   "fill-color",
+   "park"
+  ],
+  [
+   "water",
+   "fill-color",
+   "water"
+  ],
+  [
+   "water-edge",
+   "line-color",
+   "waterEdge"
+  ],
+  [
+   "waterway",
+   "line-color",
+   "water"
+  ],
+  [
+   "aeroway",
+   "fill-color",
+   "minor"
+  ],
+  [
+   "rail",
+   "line-color",
+   "rail"
+  ],
+  [
+   "r-minor",
+   "line-color",
+   "minor"
+  ],
+  [
+   "r-glow",
+   "line-color",
+   "glow"
+  ],
+  [
+   "r-glow",
+   "line-opacity",
+   "glowOp"
+  ],
+  [
+   "r-sec",
+   "line-color",
+   "main"
+  ],
+  [
+   "r-prim",
+   "line-color",
+   "major"
+  ],
+  [
+   "r-hwy",
+   "line-color",
+   "hwy"
+  ],
+  [
+   "bnd-dept",
+   "line-color",
+   "bnd"
+  ],
+  [
+   "bnd-country",
+   "line-color",
+   "bnd"
+  ],
+  [
+   "bld",
+   "fill-extrusion-color",
+   "bld"
+  ],
+  [
+   "bld",
+   "fill-extrusion-opacity",
+   "bldOp"
+  ],
+  [
+   "l-water",
+   "text-color",
+   "label"
+  ],
+  [
+   "l-water",
+   "text-halo-color",
+   "water"
+  ],
+  [
+   "l-road",
+   "text-color",
+   "label"
+  ],
+  [
+   "l-road",
+   "text-halo-color",
+   "halo"
+  ],
+  [
+   "poi",
+   "text-color",
+   "label"
+  ],
+  [
+   "poi",
+   "text-halo-color",
+   "halo"
+  ],
+  [
+   "l-suburb",
+   "text-color",
+   "label"
+  ],
+  [
+   "l-suburb",
+   "text-halo-color",
+   "halo"
+  ],
+  [
+   "l-city",
+   "text-color",
+   "city"
+  ],
+  [
+   "l-city",
+   "text-halo-color",
+   "halo"
+  ]
+ ]
+}
