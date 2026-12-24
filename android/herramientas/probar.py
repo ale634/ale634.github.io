@@ -126,7 +126,7 @@ def radio():
         if sono:
             break
         print('No sonó:', sesion())
-        sh('input keyevent KEYCODE_MEDIA_NEXT')
+        sh('cmd media_session dispatch next')
         sono = esperar_sonando(20)
     revisar('suena una emisora', sono, sesion())
     captura('4-sonando')
@@ -147,18 +147,18 @@ def fondo():
     time.sleep(40)
     revisar('sigue con la pantalla bloqueada', sesion()[0] == 3, sesion())
     antes = sesion()[1]
-    sh('input keyevent KEYCODE_MEDIA_NEXT')
+    sh('cmd media_session dispatch next')
     time.sleep(12)
     revisar('el botón siguiente cambia de emisora', sesion()[1] != antes, sesion())
-    sh('input keyevent KEYCODE_MEDIA_PAUSE')
+    sh('cmd media_session dispatch pause')
     time.sleep(3)
-    revisar('el botón de pausa la para', sesion()[0] != 3, sesion())
-    sh('input keyevent KEYCODE_MEDIA_PLAY')
+    revisar('el botón de pausa la para', sesion()[0] in (1, 2), sesion())
+    sh('cmd media_session dispatch play')
     sono = esperar_sonando()
     revisar('el botón de reproducir la retoma', sono, sesion())
 
     # Con la app cerrada, como al subir al auto
-    sh('input keyevent KEYCODE_MEDIA_PAUSE')
+    sh('cmd media_session dispatch pause')
     time.sleep(2)
     sh('input keyevent KEYCODE_WAKEUP')
     sh('wm dismiss-keyguard')
@@ -166,17 +166,17 @@ def fondo():
     time.sleep(2)
     sh(f'am kill {APP}')
     time.sleep(3)
-    sh('input keyevent KEYCODE_MEDIA_PLAY')
-    print('Con la app cerrada, el botón de reproducir:', esperar_sonando(), sesion())
+    print('Proceso tras cerrarla:', sh(f'pidof {APP}').strip() or 'cerrado')
+    sh('cmd media_session dispatch play')
+    revisar('con la app cerrada, el botón de reproducir la retoma', esperar_sonando(), sesion())
 
 
 def horizontal():
-    sh('settings put system accelerometer_rotation 0')
-    sh('settings put system user_rotation 1')
+    sh('cmd window user-rotation lock 1 || wm set-user-rotation lock 1')
     sh(f'am start -W -n {APP}/.MainActivity')
     time.sleep(12)
     captura('7-horizontal')
-    tocar('Abrir la lista|Tocá para elegir')
+    tocar('♪|En vivo|En pausa|Sintonizando|Tocá para elegir')
     time.sleep(4)
     captura('8-horizontal-lista')
 

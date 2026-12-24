@@ -34,7 +34,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0")
 
     // Mapa. La variante OpenGL anda en más equipos que la de Vulkan (radios de auto, celulares viejos)
-    implementation("org.maplibre.gl:android-sdk-opengl:13.8.1")
+    implementation("org.maplibre.gl:android-sdk-${findProperty("motor") ?: "opengl"}:13.8.1")
 
     // Radio
     implementation("androidx.media3:media3-exoplayer:1.11.2")
