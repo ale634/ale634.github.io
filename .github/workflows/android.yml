@@ -56,7 +56,6 @@ jobs:
           echo no | "$SDK/avdmanager" create avd -n p -k "$IMG" -d pixel_6
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           mkdir -p capturas
-          sudo apt-get install -y -qq imagemagick > /dev/null
       - name: Encenderlo
         id: encender
         timeout-minutes: 5
@@ -83,9 +82,11 @@ jobs:
       - name: Capturas en miniatura dentro del registro
         if: always()
         run: |
+          pip install -q --break-system-packages pillow
           for f in capturas/*.png; do
             echo "== $(basename "$f")"
-            convert "$f" -resize 700x700 -quality 60 jpg:- | base64 -w 4000 | sed 's/^/IMG /'
+            python3 -c 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((800, 800)); i.save("mini.jpg", quality=60)' "$f"
+            base64 -w 4000 mini.jpg | sed 's/^/IMG /'
           done
           echo '== emulador'; tail -20 emulador.txt || true
           echo '== logcat'; grep -E 'FATAL|AndroidRuntime|mapacentral|Mbgl|ExoPlayer' capturas/logcat.txt | tail -150 || true
