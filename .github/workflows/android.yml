@@ -77,6 +77,15 @@ jobs:
         if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
         timeout-minutes: 6
         run: python3 android/herramientas/probar.py capturas radio
+      # El Bluetooth simulado solo se puede usar desde afuera en los Android simulados nuevos
+      - name: Probar la pantalla auxiliar con una placa simulada
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' && matrix.api == 34 }}
+        timeout-minutes: 10
+        run: |
+          python3 -m venv bt && bt/bin/pip install -q bumble==0.0.236
+          nohup bt/bin/python esp32/herramientas/placa_simulada.py android-netsim capturas > placa.txt 2>&1 &
+          sleep 5; cat placa.txt
+          python3 android/herramientas/probar.py capturas pantalla
       - name: Probar en segundo plano
         if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
         timeout-minutes: 6
@@ -94,8 +103,9 @@ jobs:
             python3 -c 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((800, 800)); i.save("mini.jpg", quality=60)' "$f"
             base64 -w 4000 mini.jpg | sed 's/^/IMG /'
           done
+          echo '== placa'; tail -20 placa.txt || true; grep -v ' O ' capturas/recibido.txt | tail -120 || true
           echo '== emulador'; tail -20 emulador.txt || true
-          echo '== logcat'; grep -E 'FATAL|AndroidRuntime|mapacentral|Mbgl|ExoPlayer' capturas/logcat.txt | tail -150 || true
+          echo '== logcat'; grep -E 'FATAL|AndroidRuntime|mapacentral|PantallaAux|Mbgl|ExoPlayer' capturas/logcat.txt | tail -150 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:

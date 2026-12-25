@@ -1,7 +1,8 @@
 """Prueba la APK en un Android conectado por adb: abre, elige una emisora y revisa que
 siga sonando en segundo plano y con la pantalla bloqueada. Guarda capturas.
    python3 probar.py carpeta_capturas mapa app.apk
-   python3 probar.py carpeta_capturas rutas|radio|fondo|horizontal"""
+   python3 probar.py carpeta_capturas rutas|radio|pantalla|fondo|horizontal
+La etapa «pantalla» necesita esp32/herramientas/placa_simulada.py andando con la misma carpeta."""
 import json
 import re
 import subprocess
@@ -243,6 +244,96 @@ def radio():
     tocar('♪|En vivo')
 
 
+def recibido(tipo='', desde=0.0):
+    """Lo que le llegó a la placa simulada, sin la hora: solo de ese tipo y desde ese momento."""
+    l = [x.split(' ', 1) for x in open(f'{SALIDA}/recibido.txt').read().splitlines()]
+    return [t for h, t in l if float(h) >= desde and t.startswith(tipo)]
+
+
+def esperar_recibido(patron, desde, seg=20):
+    for _ in range(seg * 2):
+        if any(re.search(patron, t) for t in recibido(desde=desde)):
+            return True
+        time.sleep(.5)
+    return False
+
+
+def toque(letra):
+    with open(f'{SALIDA}/ordenes.txt', 'a') as f:
+        f.write(letra + '\n')
+    return time.time()
+
+
+def pantalla():
+    ir_a(-57.6359, -25.2822)
+    if buscar('^Mapa$'):
+        tocar('^Mapa$')
+    t = time.time()
+    tocar('^Pantalla auxiliar$')
+    captura('6-aux-apagada')
+    tocar('^Prender$')
+    if buscar('Permitir|Allow|Turn on|Activar'):
+        captura('6-aux-permiso')
+        tocar('Permitir|Allow|Turn on|Activar')
+    revisar('la app encuentra la pantalla y se conecta', esperar_recibido(r'^\+', t, 60))
+    revisar('le llega la hora', esperar_recibido(r'^H \d\d:\d\d$', t))
+    revisar('le llega la emisora', esperar_recibido(r'^R [12] \|.*\| .+', t), recibido('R', t)[-1:])
+    time.sleep(2)
+    captura('6-aux-conectada')
+    revisar('la app dice que está conectada', bool(buscar('^Conectada$')))
+    if buscar_viva():
+        revisar('le llegan las ondas', esperar_recibido('^O ', time.time()), recibido('O')[-3:])
+
+    sh('input keyevent KEYCODE_HOME')
+    time.sleep(3)
+    antes = recibido('R')[-1].split(' | ')[-1]
+    t = toque('s')
+    revisar('el toque en «siguiente» cambia de emisora con la app tapada',
+            esperar_recibido(r'^R ', t) and recibido('R', t)[-1].split(' | ')[-1] != antes, (antes, recibido('R', t)[-1:]))
+    sh('input keyevent KEYCODE_SLEEP')
+    time.sleep(5)
+    t = time.time()
+    for i in range(6):
+        ir_a(-57.6359 + i * .0003, -25.2822, 24)
+        time.sleep(1.5)
+    revisar('la velocidad sigue llegando con el celular bloqueado', esperar_recibido(r'^V 4\d', t, 5), recibido('V', t))
+    buscar_viva()
+    t = toque('p')
+    revisar('el toque en pausa la para', esperar_recibido(r'^R 0', t), recibido('R', t))
+    t = toque('p')
+    revisar('otro toque la vuelve a prender', esperar_recibido(r'^R [12]', t), recibido('R', t))
+    t = toque('x')
+    revisar('si la placa se apaga, vuelve a conectarse sola', esperar_recibido(r'^\+', t, 60) and esperar_recibido('^R', t), recibido(desde=t)[:6])
+    sh('input keyevent KEYCODE_WAKEUP')
+    sh('wm dismiss-keyguard')
+    sh(f'am start -W -n {APP}/.MainActivity')
+    time.sleep(3)
+
+    # Un viaje, con la app a la vista y después tapada
+    t = time.time()
+    tocar('^Cerrar$')
+    ir_a(-57.6359, -25.2822, 0)
+    tocar('^Mis lugares$')
+    if tocar('^Shopping') and tocar('^Cómo llegar$'):
+        time.sleep(8)
+        tocar('^Iniciar$')
+        ir_a(-57.6359, -25.2822)
+        revisar('le llega el próximo giro', esperar_recibido(r'^G 1 \| [FRL] \|', t), recibido('G', t)[-1:])
+        sh('input keyevent KEYCODE_HOME')
+        time.sleep(3)
+        antes = recibido('G')[-1]
+        for i in range(8):
+            ir_a(-57.6359 + i * .0002, -25.2822 - i * .0002)
+            time.sleep(1.5)
+        revisar('el viaje avanza con la app tapada', recibido('G')[-1] != antes, (antes, recibido('G')[-1]))
+        sh(f'am start -W -n {APP}/.MainActivity')
+        time.sleep(3)
+        captura('6-aux-viaje')
+        tocar('^Terminar$')
+        revisar('al terminar se lo avisa', esperar_recibido(r'^G 0', t))
+    tocar('♪|En vivo|En pausa|Sintonizando')
+
+
 def fondo():
     sh('input keyevent KEYCODE_HOME')
     time.sleep(15)
@@ -311,7 +402,7 @@ def horizontal():
         captura('9-celular-acostado-ruta')
 
 
-{'mapa': mapa, 'rutas': rutas, 'radio': radio, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()
+{'mapa': mapa, 'rutas': rutas, 'radio': radio, 'pantalla': pantalla, 'fondo': fondo, 'horizontal': horizontal}[ETAPA]()
 registro = adb('logcat', '-d')
 open(f'{SALIDA}/logcat.txt', 'w').write(registro)
 revisar('sin cierres inesperados', 'FATAL EXCEPTION' not in registro and f'Fatal signal' not in registro)

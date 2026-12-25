@@ -63,6 +63,8 @@ import io.github.ale634.mapacentral.lugares.Lugar
 import io.github.ale634.mapacentral.lugares.Panel as PanelAbierto
 import io.github.ale634.mapacentral.mapa.Ambiente
 import io.github.ale634.mapacentral.mapa.Mapa
+import io.github.ale634.mapacentral.pantalla.EstadoPantalla
+import io.github.ale634.mapacentral.pantalla.PantallaAux
 import io.github.ale634.mapacentral.radio.Radio
 import io.github.ale634.mapacentral.rutas.Guia
 import io.github.ale634.mapacentral.rutas.Punto
@@ -70,7 +72,7 @@ import io.github.ale634.mapacentral.rutas.Ruta
 import kotlinx.coroutines.delay
 
 @Composable
-fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, explorador: Explorador, guia: Guia, alSeguir: () -> Unit) {
+fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, explorador: Explorador, guia: Guia, alSeguir: () -> Unit, alPrenderPantalla: () -> Unit) {
     val foco = LocalFocusManager.current
     var buscando by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
@@ -122,6 +124,7 @@ fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, explorador: Explorado
                     Boton3d(mapa.en3d, mapa::alternar3d)
                     Boton(Iconos.Norte, "Orientar al norte", Modifier.rotate(-mapa.giro), alTocar = mapa::alNorte)
                     if (!navegando) Boton(Iconos.Trafico, "Tráfico", activo = explorador.trafico) { explorador.abrir(PanelAbierto.TRAFICO) }
+                    if (!navegando) Boton(Iconos.Pantallita, "Pantalla auxiliar", activo = PantallaAux.estado == EstadoPantalla.CONECTADA) { explorador.abrir(PanelAbierto.PANTALLA) }
                 }
                 if (!buscando && panel == null) Column(
                     Modifier.align(if (ancha) Alignment.BottomStart else Alignment.BottomCenter).widthIn(max = if (ancha) 420.dp else 520.dp),
@@ -175,6 +178,7 @@ fun Pantalla(mapa: Mapa, ambiente: Ambiente, radio: Radio, explorador: Explorado
                     PanelAbierto.LISTA -> PanelLista(explorador)
                     PanelAbierto.GUARDADOS -> PanelGuardados(explorador)
                     PanelAbierto.TRAFICO -> PanelTrafico(explorador)
+                    PanelAbierto.PANTALLA -> PanelPantalla(explorador::cerrar, alPrenderPantalla)
                 }
             }
         }

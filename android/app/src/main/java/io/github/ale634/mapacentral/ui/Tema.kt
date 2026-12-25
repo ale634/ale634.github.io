@@ -54,6 +54,7 @@ private fun icono(trazo: String, lleno: Boolean = false) = ImageVector.Builder(
 ).build()
 
 object Iconos {
+    val Pantallita = icono("M4 5h16v11H4zM9 20h6M12 16v4")
     val Escuchar = icono("M8 5.5v13l10.5-6.5z", true)
     val Parar = icono("M7 7h10v10H7z", true)
     val Siguiente = icono("M6 5.5v13l8.5-6.5zM16.5 5.5h2.5v13h-2.5z", true)

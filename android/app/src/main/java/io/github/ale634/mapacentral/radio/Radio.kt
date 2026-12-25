@@ -50,6 +50,13 @@ class Radio(private val ctx: Context) {
         }, ContextCompat.getMainExecutor(ctx))
     }
 
+    /** Vuelve a leer lo guardado, por si cambió desde otra parte de la app. */
+    fun releer() {
+        favoritas = guardado.favoritas
+        lista = guardado.lista()
+        if ((control?.mediaItemCount ?: 0) == 0) actual = guardado.ronda().find { it.id == guardado.ultima }
+    }
+
     fun desconectar() {
         futuro?.let { MediaController.releaseFuture(it) }
         futuro = null

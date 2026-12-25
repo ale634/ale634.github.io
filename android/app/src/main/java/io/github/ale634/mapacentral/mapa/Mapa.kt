@@ -165,10 +165,12 @@ class Mapa(private val ctx: Context, private val colores: Colores, private val c
         }
     }
 
-    fun ubicar(l: Location) {
+    /** [aLaVista]: si la app no se ve, solo toma nota de la posición sin mover el mapa. */
+    fun ubicar(l: Location, aLaVista: Boolean = true) {
         ultima = l
         ubicado = enArea(l)
         velocidad = if (l.hasSpeed()) (l.speed * 3.6f).roundToInt() else -1
+        if (!aLaVista) return
         marcar(l)
         if (mini != null) enfocarMini(950) else if (siguiendo) enfocar(l, 950)
     }
@@ -309,6 +311,9 @@ class Mapa(private val ctx: Context, private val colores: Colores, private val c
     fun acercar(z: Double) {
         if (zoom() < z - .5) mapa?.animateCamera(CameraUpdateFactory.zoomTo(z), 700)
     }
+
+    /** La velocidad, o -1 si la última posición ya es vieja. */
+    fun velocidadReciente() = if (edadUbicacion() < 5000) velocidad else -1
 
     /** Milisegundos desde la última posición recibida. */
     fun edadUbicacion() = ultima?.let { SystemClock.elapsedRealtime() - it.elapsedRealtimeNanos / 1_000_000 } ?: Long.MAX_VALUE

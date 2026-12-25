@@ -66,5 +66,5 @@ object Ajustes {
     const val ZOOM_NAVEGAR = 17.0
     const val INCLINACION_NAVEGAR = 60.0
 
-    const val AGENTE = "MapaCentral/0.3 (Android)"
+    const val AGENTE = "MapaCentral/0.4 (Android)"
 }

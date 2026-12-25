@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import kotlin.coroutines.cancellation.CancellationException
 
-enum class Panel { FICHA, RUTA, LISTA, GUARDADOS, TRAFICO }
+enum class Panel { FICHA, RUTA, LISTA, GUARDADOS, TRAFICO, PANTALLA }
 
 /** Lugares del mapa: ficha, guardados, categorías y buscador. También qué panel está abierto. */
 class Explorador(ctx: Context, private val mapa: Mapa, val categorias: Categorias, private val alcance: CoroutineScope) {
