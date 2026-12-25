@@ -102,13 +102,22 @@ class Radio(private val ctx: Context) {
         else ordenar { it.play() }
     }
 
-    fun siguiente() = saltar { it.seekToNextMediaItem() }
-    fun anterior() = saltar { it.seekToPreviousMediaItem() }
+    fun siguiente() = saltar(1)
+    fun anterior() = saltar(-1)
 
-    private fun saltar(paso: (MediaController) -> Unit) = ordenar { c ->
-        if (c.mediaItemCount == 0) return@ordenar
-        paso(c)
+    private fun saltar(paso: Int) = ordenar { c ->
+        if (c.mediaItemCount == 0) {        // recién abierta: el reproductor todavía no tiene emisoras
+            vecina(paso)?.let(::elegir)
+            return@ordenar
+        }
+        if (paso > 0) c.seekToNextMediaItem() else c.seekToPreviousMediaItem()
         if (!c.playWhenReady || c.playbackState == Player.STATE_IDLE) c.play()
+    }
+
+    private fun vecina(paso: Int): Emisora? {
+        val ronda = guardado.ronda().ifEmpty { lista }
+        val i = ronda.indexOfFirst { it.id == guardado.ultima }
+        return if (i < 0) ronda.firstOrNull() else ronda[(i + paso).mod(ronda.size)]
     }
 
     fun marcarFavorita(e: Emisora) {

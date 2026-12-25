@@ -287,19 +287,21 @@ def pantalla():
         tocar('Permitir|Allow|Turn on|Activar')
     revisar('la app encuentra la pantalla y se conecta', esperar_recibido(r'^\+', t, 60))
     revisar('le llega la hora', esperar_recibido(r'^H \d\d:\d\d$', t))
-    revisar('le llega la emisora', esperar_recibido(r'^R [12] \|.*\| .+', t), recibido('R', t)[-1:])
+    revisar('le llega la emisora', esperar_recibido(r'^R \d \|.*\| .+', t), recibido('R', t)[-1:])
     time.sleep(2)
     captura('6-aux-conectada')
     revisar('la app dice que está conectada', bool(buscar('^Conectada$')))
-    if buscar_viva():
-        revisar('le llegan las ondas', esperar_recibido('^O ', time.time()), recibido('O')[-3:])
 
+    # La app recién se abrió: la radio está parada y el reproductor, vacío
     sh('input keyevent KEYCODE_HOME')
     time.sleep(3)
-    antes = recibido('R')[-1].split(' | ')[-1]
-    t = toque('s')
-    revisar('el toque en «siguiente» cambia de emisora con la app tapada',
-            esperar_recibido(r'^R ', t) and recibido('R', t)[-1].split(' | ')[-1] != antes, (antes, recibido('R', t)[-1:]))
+    for letra, nombre in (('s', 'siguiente'), ('a', 'anterior')):
+        antes = recibido('R')[-1].split(' | ')[-1]
+        t = toque(letra)
+        revisar(f'el toque en «{nombre}» cambia de emisora con la app tapada',
+                esperar_recibido(rf'^R [12] \|.*\| (?!{re.escape(antes)}$)', t), (antes, recibido('R', t)[-1:]))
+    if buscar_viva():
+        revisar('le llegan las ondas', esperar_recibido('^O ', time.time()), recibido('O')[-3:])
     sh('input keyevent KEYCODE_SLEEP')
     time.sleep(5)
     t = time.time()
@@ -342,6 +344,7 @@ def pantalla():
         tocar('^Terminar$')
         revisar('al terminar se lo avisa', esperar_recibido(r'^G 0', t))
     tocar('♪|En vivo|En pausa|Sintonizando')
+    buscar_viva()                       # la etapa que sigue espera la radio sonando
 
 
 def fondo():

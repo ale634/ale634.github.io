@@ -108,11 +108,11 @@ class PantallaServicio : Service() {
 
     private fun pedido(c: Char) {
         Log.i("PantallaAux", "tocaron: $c")
+        if (radio.estado == Estado.PARADA) radio.releer()
         when (c) {
             'a' -> radio.anterior()
             's' -> radio.siguiente()
             'p' -> {
-                if (radio.estado == Estado.PARADA) radio.releer()
                 if (radio.actual == null) (radio.favoritas.firstNotNullOfOrNull { id -> radio.lista.find { it.id == id } } ?: radio.lista.firstOrNull())?.let(radio::elegir)
                 else radio.alternar()
             }
