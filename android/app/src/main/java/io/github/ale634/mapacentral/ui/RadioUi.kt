@@ -55,7 +55,7 @@ fun BarraRadio(radio: Radio, alAbrir: () -> Unit) {
     val forma = RoundedCornerShape(20.dp)
     Row(
         Modifier.fillMaxWidth().clip(forma).background(Panel).border(1.dp, if (suena) Rosa else Linea, forma)
-            .clickable(onClickLabel = "Abrir la lista de emisoras", onClick = alAbrir).padding(8.dp),
+            .clickable(onClickLabel = "Abrir la radio", onClick = alAbrir).padding(8.dp),
         Arrangement.spacedBy(8.dp), Alignment.CenterVertically,
     ) {
         Logo(e?.nombre ?: "R", e?.logo.orEmpty(), 48.dp)
@@ -153,7 +153,7 @@ private fun Fila(e: Emisora, radio: Radio) {
 }
 
 @Composable
-private fun Pestana(texto: String, activa: Boolean, alTocar: () -> Unit) = Box(
+fun Pestana(texto: String, activa: Boolean, alTocar: () -> Unit) = Box(
     Modifier.heightIn(min = 44.dp).clip(CircleShape)
         .then(if (activa) Modifier.background(Degrade) else Modifier.background(Linea))
         .clickable(onClick = alTocar).padding(horizontal = 18.dp),
@@ -181,7 +181,7 @@ private fun Linea1(t: String, tam: Int) = Text(
 
 /** Logo de la emisora; si no tiene o no carga, queda la inicial. */
 @Composable
-private fun Logo(nombre: String, url: String, tamano: Dp) = Box(
+fun Logo(nombre: String, url: String, tamano: Dp) = Box(
     Modifier.size(tamano).clip(RoundedCornerShape(13.dp)).background(Brush.linearGradient(listOf(Color(0xFF3A1C78), Color(0xFF8A1F6B)))),
     contentAlignment = Alignment.Center,
 ) {

@@ -18,6 +18,7 @@ mapa/                 Mapa Central (estilo GTA)
   css/mapa.css        Estilos propios del mapa
   js/                 El código, separado por tarea (ver abajo)
 android/              App para Android (APK), aparte de la web (ver abajo)
+esp32/                Programa de la pantalla auxiliar para el auto (ver abajo)
 ```
 
 ### Las partes del mapa (`mapa/js/`)
@@ -84,16 +85,47 @@ App nativa en Kotlin, de uso personal. No abre la web: tiene su propio mapa (Map
 
 | Dónde | Qué hace |
 |---|---|
-| `…/mapacentral/Ajustes.kt` | **Ajustes**: vista inicial, área, clima, país y servidores de la radio |
+| `…/mapacentral/Ajustes.kt` | **Ajustes**: vista inicial, área, clima, buscador, navegación, país y servidores de la radio |
 | `…/mapacentral/mapa/` | Mapa, colores según hora y clima, ubicación |
-| `…/mapacentral/radio/` | Emisoras, favoritas y el servicio que las hace sonar |
-| `…/mapacentral/ui/` | Pantallas |
+| `…/mapacentral/lugares/` | Fichas, Mis lugares, categorías y buscador |
+| `…/mapacentral/rutas/` | Cálculo de rutas con tráfico, indicaciones y navegación |
+| `…/mapacentral/radio/` | Emisoras, favoritas, el servicio que las hace sonar, la estática y la medida del sonido que mueve las ondas |
+| `…/mapacentral/pantalla/` | Conexión Bluetooth con la pantalla auxiliar: qué se manda (`Protocolo.kt`), la conexión (`Enlace.kt`) y el servicio que la mantiene con el celular bloqueado |
+| `…/mapacentral/ui/` | Pantallas: mapa (`Pantalla.kt`), buscador y paneles (`Explorar.kt`), ruta y navegación (`Navegar.kt`), vista de radio (`VistaRadio.kt`) y lista de emisoras (`RadioUi.kt`) |
 | `app/src/main/assets/` | Estilo, colores e íconos copiados de la web |
 
 - Si cambiás `estilo.js`, `paletas.js`, `categorias.js` o `iconos.js` de la web, pasalos a la app con `node android/herramientas/exportar.cjs`.
 - Al subir cambios en `android/`, GitHub Actions (`.github/workflows/android.yml`) arma la APK y la prueba en un Android simulado (`android/herramientas/probar.py`).
 - La APK sale **sin firmar**. La clave para firmarla no está acá porque el repositorio es público. Todas las versiones tienen que firmarse con la misma clave; si no, Android no deja actualizar y hay que desinstalar.
 - En cada versión nueva sumá 1 a `versionCode` en `android/app/build.gradle.kts`.
+
+## Pantalla auxiliar (`esp32/`)
+
+Pantallita táctil con un ESP32 DevKit (WROOM-32) y una TFT de 2,8″ ST7789 con táctil XPT2046. Se conecta por Bluetooth a la app Android y muestra la emisora, la canción, el próximo giro y la velocidad. El mapa, el internet y el sonido siguen en el celular.
+
+| Pantalla | ESP32 | Pantalla | ESP32 |
+|---|---|---|---|
+| VCC | 3V3 | LED | D32 |
+| GND | GND | T_CLK | D25 |
+| CS | D17 | T_CS | D33 |
+| RESET | D4 | T_DIN | D26 |
+| DC | D16 | T_DO | D35 |
+| SDI (MOSI) | D23 | SDO (MISO) | sin conectar |
+| SCK | D18 | T_IRQ | sin conectar |
+
+| Dónde | Qué hace |
+|---|---|
+| `src/ajustes.h` | **Ajustes**: pines, velocidad de la imagen, luz de día y de noche |
+| `src/dibujo.cpp` | Cómo se ve cada vista y dónde están los botones |
+| `src/tablero.h` | Los datos que muestra y cómo se leen los mensajes de la app |
+| `src/main.cpp` | Pantalla, táctil, Bluetooth y preparación de la primera vez |
+| `src/letras.h` | Letras generadas con `herramientas/fuentes.py` |
+
+- Botón BOOT de la placa: un toque da vuelta la imagen; 3 segundos apretado repite la prueba de colores y el ajuste del táctil.
+- Compilar: `pio run` con [PlatformIO](https://platformio.org), dentro de `esp32/`. Para grabar por USB: `pio run -t upload`.
+- Ver las pantallas en la compu, sin la placa: `herramientas/simular.sh`.
+- Armar el instalador de una sola página, que graba la placa desde Chrome o Edge: `herramientas/instalador.py`.
+- Si cambian los mensajes, hay que cambiarlos en los dos lados: `esp32/src/tablero.h` y `Protocolo.kt` de la app. `herramientas/placa_simulada.py` hace de placa para probar la app en el emulador.
 
 ## Importante
 

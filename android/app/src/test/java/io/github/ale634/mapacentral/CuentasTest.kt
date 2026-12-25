@@ -2,9 +2,11 @@ package io.github.ale634.mapacentral
 
 import io.github.ale634.mapacentral.mapa.Colores
 import io.github.ale634.mapacentral.mapa.Sol
+import io.github.ale634.mapacentral.radio.Emisora
 import io.github.ale634.mapacentral.radio.cancionUtil
 import io.github.ale634.mapacentral.radio.frecuencia
 import io.github.ale634.mapacentral.radio.leerRadioBrowser
+import io.github.ale634.mapacentral.radio.nombreSolo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -19,8 +21,17 @@ class CuentasTest {
         assertEquals("1080 AM", frecuencia("Radio Monumental 1080 AM"))
         assertEquals("95.5 FM", frecuencia("Rock & Pop 95,5"))
         assertEquals("100.1 FM", frecuencia("FM 100.1 Canal"))
+        assertEquals("", frecuencia("100% Reggaeton Radio"))
         assertEquals("", frecuencia("Radio 2000"))
         assertEquals("", frecuencia("Radio Ñandutí"))
+    }
+
+    @Test fun nombreSinFrecuencia() {
+        fun solo(n: String) = Emisora("", n, "", "", "", frecuencia(n), false).nombreSolo()
+        assertEquals("Radio ABC Cardinal", solo("Radio ABC Cardinal 730 AM"))
+        assertEquals("Rock & Pop", solo("Rock & Pop 95,5"))
+        assertEquals("100.1 FM", solo("100.1 FM"))
+        assertEquals("Radio Ñandutí", solo("Radio Ñandutí"))
     }
 
     @Test fun listaAceptaHttpYHlsYSacaRepetidas() {

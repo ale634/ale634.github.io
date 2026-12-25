@@ -31,7 +31,7 @@ fun normalizar(s: String) = TILDES.replace(Normalizer.normalize(s, Normalizer.Fo
 
 private val BANDA_NUMERO = Regex("""\b(AM|FM)\s*(\d{2,4}(?:\.\d)?)\b""", RegexOption.IGNORE_CASE)
 private val NUMERO_BANDA = Regex("""\b(\d{2,4}(?:\.\d)?)\s*(AM|FM)\b""", RegexOption.IGNORE_CASE)
-private val NUMERO = Regex("""\b\d{2,4}(?:\.\d)?\b""")
+private val NUMERO = Regex("""\b\d{2,4}(?:\.\d)?\b(?!\s*%)""")      // «100% Cumbia» no es una frecuencia
 
 /** Frecuencia AM/FM adivinada por el nombre. Misma regla que mapa/js/radio.js. */
 fun frecuencia(nombre: String, extra: String = ""): String {
@@ -51,6 +51,13 @@ fun frecuencia(nombre: String, extra: String = ""): String {
         if (esAm(v) && '.' !in m.value) return "${m.value} AM"
     }
     return ""
+}
+
+/** Nombre sin la frecuencia, para cuando la frecuencia ya se ve en su propio cartel. */
+fun Emisora.nombreSolo(): String {
+    if (frecuencia.isEmpty()) return nombre
+    val n = frecuencia.substringBefore(' ').replace(".", "[.,]")
+    return nombre.replace(Regex("""\s*(?:\b(?:AM|FM)\s*)?\b$n(?:\s*(?:AM|FM)\b)?""", RegexOption.IGNORE_CASE), "").trim().ifEmpty { nombre }
 }
 
 /** Respuesta de Radio Browser → emisoras, sin repetidas. A diferencia de la web, acepta http y HLS. */
