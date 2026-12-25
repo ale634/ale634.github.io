@@ -21,19 +21,21 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: gradle }
       - name: Pruebas y APK
         working-directory: android
-        run: ./gradlew --no-daemon --console=plain testDebugUnitTest assembleRelease 2>&1 | tee ../gradle.txt; exit ${PIPESTATUS[0]}
+        run: ./gradlew --no-daemon --console=plain testDebugUnitTest assembleRelease
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: apk
-          path: |
-            gradle.txt
-            android/app/build/outputs/apk/release/*.apk
+          path: android/app/build/outputs/apk/release/*.apk
 
   probar:
+    name: probar (nivel ${{ matrix.api }})
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 29] }      # Android 14 y Android 10
     needs: armar
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
@@ -43,30 +45,61 @@ jobs:
           keytool -genkeypair -keystore prueba.jks -storepass prueba123 -alias p -keyalg RSA -keysize 2048 -validity 30 -dname CN=prueba
           APK=$(find salida -name '*.apk')
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" sign --ks prueba.jks --ks-pass pass:prueba123 --out prueba.apk "$APK"
-      - name: Encender el Android simulado y probar
+      - name: Bajar el Android simulado
+        timeout-minutes: 6
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG='system-images;android-34;google_apis;x86_64'
-          yes | "$SDK/sdkmanager" "$IMG" emulator platform-tools > /dev/null
+          SDK="$ANDROID_HOME/cmdline-tools/latest/bin"; IMG='system-images;android-${{ matrix.api }};google_apis;x86_64'
+          (yes || true) | "$SDK/sdkmanager" "$IMG" emulator platform-tools > /dev/null
+          # Sin esto, avdmanager y el emulador buscan el equipo en carpetas distintas
+          export ANDROID_AVD_HOME="$HOME/.android/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           echo no | "$SDK/avdmanager" create avd -n p -k "$IMG" -d pixel_6
-          export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          "$ANDROID_HOME/emulator/emulator" -avd p -no-window -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.txt 2>&1 &
-          adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           mkdir -p capturas
-          python3 android/herramientas/probar.py prueba.apk capturas
+      - name: Encenderlo
+        id: encender
+        timeout-minutes: 5
+        run: |
+          nohup "$ANDROID_HOME/emulator/emulator" -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.txt 2>&1 &
+          sleep 5; cat emulador.txt; pgrep -f 'avd p' > /dev/null || { echo 'El emulador se cerró'; exit 1; }
+          timeout 120 adb wait-for-device
+          until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+      - name: Probar el mapa
+        timeout-minutes: 5
+        run: python3 android/herramientas/probar.py capturas mapa prueba.apk
+      - name: Probar lugares, rutas y navegación
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        timeout-minutes: 8
+        run: python3 android/herramientas/probar.py capturas rutas
+      - name: Probar la radio
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        timeout-minutes: 6
+        run: python3 android/herramientas/probar.py capturas radio
+      - name: Probar en segundo plano
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        timeout-minutes: 6
+        run: python3 android/herramientas/probar.py capturas fondo
+      - name: Probar en horizontal
+        if: ${{ !cancelled() && steps.encender.outcome == 'success' }}
+        timeout-minutes: 6
+        run: python3 android/herramientas/probar.py capturas horizontal
       - name: Capturas en miniatura dentro del registro
         if: always()
         run: |
+          pip install -q --break-system-packages pillow
           for f in capturas/*.png; do
             echo "== $(basename "$f")"
-            convert "$f" -resize 700x700 -quality 60 jpg:- | base64 -w 4000 | sed 's/^/IMG /'
+            python3 -c 'import sys; from PIL import Image; i = Image.open(sys.argv[1]).convert("RGB"); i.thumbnail((800, 800)); i.save("mini.jpg", quality=60)' "$f"
+            base64 -w 4000 mini.jpg | sed 's/^/IMG /'
           done
+          echo '== emulador'; tail -20 emulador.txt || true
           echo '== logcat'; grep -E 'FATAL|AndroidRuntime|mapacentral|Mbgl|ExoPlayer' capturas/logcat.txt | tail -150 || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: capturas
+          name: capturas-${{ matrix.api }}
           path: |
             capturas
             emulador.txt

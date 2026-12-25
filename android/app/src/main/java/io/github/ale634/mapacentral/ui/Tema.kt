@@ -62,6 +62,12 @@ object Iconos {
     val EstrellaLlena = icono("M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6-4.5-4.2 6.1-.8z", true)
     val Cerrar = icono("M6 6l12 12M18 6L6 18")
     val Ubicacion = icono("M12 5a7 7 0 1 0 0 14a7 7 0 1 0 0-14zM12 2v3M12 19v3M2 12h3M19 12h3")
+    val Lupa = icono("M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13zM15.5 15.5L20.5 20.5")
+    val Lista = icono("M4 6.5h.01M4 12h.01M4 17.5h.01M9 6.5h11M9 12h11M9 17.5h11")
+    val Trafico = icono("M8 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM12 7v.01M12 12v.01M12 17v.01")
+    val Flecha = icono("M12 2.5l7.5 8.5H15v10.5H9V11H4.5z", true)
+    val Rotonda = icono("M12 5a5 5 0 1 0 0 10a5 5 0 1 0 0-10zM12 15v7M16 5.5l3-3M19 2.5h-3.5M19 2.5V6")
+    val Bandera = icono("M6 21V4M6 4.5h12l-3 4 3 4H6")
     val Norte = icono("M12 3l6 17-6-4-6 4z", true)
 }
 

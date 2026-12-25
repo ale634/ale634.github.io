@@ -1,6 +1,7 @@
 package io.github.ale634.mapacentral.radio
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -19,7 +20,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.TeeAudioProcessor
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.metadata.icy.IcyInfo
 import androidx.media3.session.MediaSession
@@ -78,6 +83,7 @@ class RadioServicio : MediaSessionService() {
     private lateinit var guardado: Guardado
     private var sesion: MediaSession? = null
     private val reloj = Handler(Looper.getMainLooper())
+    private val estatica = Estatica()
     private var sono = false          // la emisora actual llegó a sonar
     private var intentos = 0
     private var idActual = ""
@@ -88,7 +94,15 @@ class RadioServicio : MediaSessionService() {
         val http = DefaultHttpDataSource.Factory()
             .setUserAgent(Ajustes.AGENTE)
             .setAllowCrossProtocolRedirects(true)
-        exo = ExoPlayer.Builder(this)
+        // Salida de sonido común, más una copia para medir la fuerza (ver Niveles.kt)
+        val salida = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioOutputPlaybackParams: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
+                    .setAudioProcessors(arrayOf(TeeAudioProcessor(Niveles)))
+                    .build()
+        }
+        exo = ExoPlayer.Builder(this, salida)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
             .setAudioAttributes(
                 AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
@@ -110,6 +124,7 @@ class RadioServicio : MediaSessionService() {
 
     override fun onDestroy() {
         reloj.removeCallbacksAndMessages(null)
+        estatica.soltar()
         sesion?.release()
         exo.release()
         sesion = null
@@ -160,15 +175,24 @@ class RadioServicio : MediaSessionService() {
             }
             // Si la anterior había fallado, el reproductor quedó detenido
             if (exo.playbackState == Player.STATE_IDLE && exo.playWhenReady) exo.prepare()
+            sintonizar()
         }
 
         override fun onIsPlayingChanged(suena: Boolean) {
-            if (suena) { sono = true; intentos = 0 }
+            if (suena) { sono = true; intentos = 0; estatica.apagar() }
+        }
+
+        override fun onPlaybackStateChanged(estado: Int) = sintonizar()
+
+        /** Estática solo mientras se busca una emisora nueva, no en los cortes de señal. */
+        private fun sintonizar() {
+            if (!sono && exo.playWhenReady && exo.playbackState == Player.STATE_BUFFERING) estatica.prender()
         }
 
         override fun onPlayWhenReadyChanged(si: Boolean, motivo: Int) {
             // Auricular o Bluetooth desconectado: también se corta la transmisión
-            if (!si) {
+            if (si) sintonizar() else {
+                estatica.cortar()
                 reloj.removeCallbacksAndMessages(null)
                 if (exo.playerError == null) exo.stop()      // con error ya está detenido, y stop() borraría el motivo
             }
@@ -186,6 +210,7 @@ class RadioServicio : MediaSessionService() {
         // Señal cortada en el camino: vuelve a intentar, cada vez más espaciado
         override fun onPlayerError(error: PlaybackException) {
             if (!sono || !exo.playWhenReady || intentos >= Ajustes.REINTENTOS) {
+                estatica.cortar()
                 exo.playWhenReady = false                    // se da por caída; la pantalla avisa
                 return
             }

@@ -11,8 +11,8 @@ android {
         applicationId = "io.github.ale634.mapacentral"
         minSdk = 26            // Android 8 o más nuevo
         targetSdk = 36
-        versionCode = 1        // sumá 1 en cada APK nueva: Android no deja instalar una más vieja encima
-        versionName = "0.1"
+        versionCode = 3        // sumá 1 en cada APK nueva: Android no deja instalar una más vieja encima
+        versionName = "0.3"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
     }
     buildTypes {
