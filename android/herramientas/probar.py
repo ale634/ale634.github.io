@@ -179,7 +179,10 @@ def rutas():
     captura('2-navegar-b')
     ahora = textos()
     print('Al salir:', antes[:300], '\nEn camino:', ahora[:300], flush=True)
-    revisar('la navegación avanza', 'llegás' in ahora and ahora != antes and 'Buscando tu' not in ahora)
+    avanza = 'llegás' in ahora and ahora != antes and 'Buscando tu' not in ahora
+    revisar('la navegación avanza', avanza)
+    if not avanza:                      # ¿el GPS simulado dejó de mandar, o la app dejó de escuchar?
+        print('\n'.join(x for x in sh('dumpsys location').splitlines() if re.search(r'last location|mapacentral|Location\[|gps provider', x))[:5000], flush=True)
     tocar('Tocá para elegir|En pausa')
     time.sleep(5)
     captura('2-navegar-radio')
@@ -271,9 +274,10 @@ def toque(letra):
 
 
 def pantalla():
+    sh(f'am force-stop {APP}')          # empieza de cero, aunque la etapa anterior haya quedado a medias
     ir_a(-57.6359, -25.2822)
-    if buscar('^Mapa$'):
-        tocar('^Mapa$')
+    sh(f'am start -W -n {APP}/.MainActivity')
+    time.sleep(12)
     t = time.time()
     tocar('^Pantalla auxiliar$')
     captura('6-aux-apagada')
