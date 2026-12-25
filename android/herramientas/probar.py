@@ -129,11 +129,17 @@ def rutas():
     casa = (-57.6359, -25.2822)
     ir_a(*casa, 0)
     tocar('Buscar un lugar')
-    for i, palabra in enumerate(('Shopping', 'del', 'Sol')):     # en Android 14 el «%s» de input corta el texto
-        if i:
-            sh('input keyevent KEYCODE_SPACE')
-        sh(f'input text {palabra}')
-    time.sleep(4)
+    for _ in range(3):                  # el teclado simulado a veces se come una letra
+        for i, palabra in enumerate(('Shopping', 'del', 'Sol')):     # en Android 14 el «%s» de input corta el texto
+            if i:
+                sh('input keyevent KEYCODE_SPACE')
+            sh(f'input text {palabra}')
+        time.sleep(4)
+        if buscar('^Shopping del Sol$'):
+            break
+        print('Se escribió mal, otra vez', flush=True)
+        tocar('Borrar la búsqueda')
+        tocar('Buscar un lugar')
     captura('2-buscador-a')
     sh('input keyevent 66')
     time.sleep(8)

@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Instalar la pantalla auxiliar</title>
+<style>
+  body { margin: 0; background: #140b2e; color: #fff; font: 17px/1.5 system-ui, sans-serif; }
+  main { max-width: 620px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 30px; line-height: 1.2; margin: 0 0 8px; }
+  p, li { color: #cbc1e8; } b { color: #fff; }
+  ol { padding-left: 22px; } li { margin: 8px 0; }
+  img { display: block; width: 320px; max-width: 100%; border-radius: 14px; border: 2px solid #ff3ea5; margin: 20px 0; }
+  button { min-height: 54px; padding: 0 28px; border: 0; border-radius: 27px; background: #ff3ea5; color: #1a0628; font: 600 18px system-ui, sans-serif; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, summary:focus-visible { outline: 3px solid #22e3ff; outline-offset: 3px; }
+  progress { width: 100%; height: 14px; margin-top: 20px; accent-color: #22e3ff; }
+  #estado { min-height: 26px; color: #fff; font-weight: 600; } #estado.mal { color: #ffb347; } #estado.bien { color: #22e3ff; }
+  pre { white-space: pre-wrap; font-size: 13px; color: #cbc1e8; background: #241743; padding: 12px; border-radius: 10px; max-height: 260px; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Instalar la pantalla auxiliar</h1>
+  <p>Versión %VERSION%, para el ESP32 con pantalla ST7789 de 2,8″. Reemplaza el programa que tenga la placa.</p>
+  <img alt="La pantalla mostrando la emisora, la canción y los botones" src="data:image/png;base64,%IMAGEN%">
+  <ol>
+    <li>Conectá la placa a la compu con el cable USB. <b>Cerrá Arduino</b> si lo tenés abierto.</li>
+    <li>Tocá <b>Instalar</b> y elegí <b>USB-SERIAL CH340</b> en la lista.</li>
+    <li>No desconectes el cable hasta que diga que terminó. Tarda más o menos un minuto.</li>
+  </ol>
+  <button id="instalar">Instalar</button>
+  <progress id="avance" max="100" value="0" hidden></progress>
+  <p id="estado" role="status"></p>
+  <details><summary>Detalle técnico</summary><pre id="detalle"></pre></details>
+</main>
+<script type="module">
+const PARTES = %PARTES%;
+const $ = id => document.getElementById(id);
+const bytes = b64 => Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+const decir = (t, clase = '') => { $('estado').textContent = t; $('estado').className = clase; };
+const anotar = t => { $('detalle').textContent += t; };
+
+if (!('serial' in navigator)) {
+  decir('Este navegador no puede hablar con la placa. Abrí este archivo con Chrome o Edge en la compu.', 'mal');
+  $('instalar').disabled = true;
+}
+
+$('instalar').onclick = async () => {
+  let transporte;
+  $('instalar').disabled = true;
+  $('detalle').textContent = '';
+  try {
+    // CH340, y por las dudas los otros dos chips USB comunes
+    const puerto = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x1a86 }, { usbVendorId: 0x10c4 }, { usbVendorId: 0x0403 }] });
+    decir('Conectando con la placa…');
+    const url = URL.createObjectURL(new Blob([bytes('%ESPTOOL%')], { type: 'text/javascript' }));
+    const { ESPLoader, Transport } = await import(url);
+    transporte = new Transport(puerto, false);
+    const placa = new ESPLoader({
+      transport: transporte, baudrate: 115200,
+      terminal: { clean() {}, write: anotar, writeLine: t => anotar(t + '\n') },
+    });
+    const chip = await placa.main();
+    if (!/^ESP32(?!-?[CSHP]\d)/.test(chip)) throw new Error('Esta placa es ' + chip + ' y el programa es para ESP32 común.');
+    const archivos = PARTES.map(p => ({ address: p.lugar, data: bytes(p.datos) }));
+    const total = archivos.reduce((n, a) => n + a.data.length, 0);
+    $('avance').hidden = false;
+    await placa.writeFlash({
+      fileArray: archivos, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+      reportProgress(i, hecho, de) {
+        const antes = archivos.slice(0, i).reduce((n, a) => n + a.data.length, 0);
+        const pct = Math.round((antes + archivos[i].data.length * hecho / de) / total * 100);
+        $('avance').value = pct;
+        decir('Instalando… ' + pct + ' %');
+      },
+    });
+    await placa.after('hard_reset');
+    decir('¡Listo! Mirá la pantalla: te va a pedir que confirmes los colores y ajustes el táctil. Si quedó apagada, tocá el botón EN de la placa.', 'bien');
+  } catch (e) {
+    anotar('\n' + (e.stack || e));
+    if (e.name === 'NotFoundError') decir('No elegiste ninguna placa. Si la lista estaba vacía, probá otro cable u otro puerto USB.', 'mal');
+    else if (e.name === 'InvalidStateError' || e.name === 'NetworkError') decir('Otro programa está usando la placa. Cerrá Arduino, desconectá y volvé a conectar el cable, y probá otra vez.', 'mal');
+    else decir('No se pudo instalar. Mantené apretado el botón BOOT de la placa, tocá Instalar y soltalo cuando diga "Instalando". ' + (/ESP32 común/.test(e.message) ? e.message : ''), 'mal');
+  } finally {
+    try { await transporte?.disconnect(); } catch {}
+    $('instalar').disabled = false;
+  }
+};
+</script>
+</body>
+</html>

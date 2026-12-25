@@ -1,5 +1,5 @@
 """Hace de placa en el Bluetooth simulado del emulador de Android, para probar la app sin el ESP32.
-   pip install bumble && python3 placa_simulada.py android-netsim carpeta
+   pip install bumble grpcio && python3 placa_simulada.py android-netsim carpeta
 Anota en carpeta/recibido.txt lo que manda la app. Cada letra que se agregue a carpeta/ordenes.txt es un toque;
 «x» corta la conexión, como al apagar la placa."""
 import asyncio

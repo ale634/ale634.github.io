@@ -82,7 +82,7 @@ jobs:
         if: ${{ !cancelled() && steps.encender.outcome == 'success' && matrix.api == 34 }}
         timeout-minutes: 10
         run: |
-          python3 -m venv bt && bt/bin/pip install -q bumble==0.0.236
+          python3 -m venv bt && bt/bin/pip install -q bumble==0.0.236 grpcio
           nohup bt/bin/python esp32/herramientas/placa_simulada.py android-netsim capturas > placa.txt 2>&1 &
           sleep 5; cat placa.txt
           python3 android/herramientas/probar.py capturas pantalla
